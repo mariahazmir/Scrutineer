@@ -126,21 +126,29 @@ NDA = 320, Employment contract = 321.
 
 **Demo tickets** (the spec's LEGAL-n map to CLSD-n):
 
-| Spec | Site | Issue ID | Preset | Expected after seed |
+| Spec | Site | Issue ID | Preset | Expected with the demo setup |
 |---|---|---|---|---|
 | LEGAL-12 | CLSD-6 | 66400 | vendor | Needs attention (2): signed-quote, finance-approval. Placeholders and party-name are N/A until Phase 7 |
 | LEGAL-13 | CLSD-7 | 66401 | NDA | Ready |
 | LEGAL-14 | CLSD-8 | 66402 | employment | Needs attention (2): reviewer, deadline |
 
-**Seeding settings and definitions (T038, temporary until T063):** the `dev-seed` web trigger
-(`src/dev/seed.ts`) writes the settings and the 3 definitions from `DEV_SITE`. Get its URL with
-`forge webtrigger` (pick the development install), then send it a POST, for example
-`Invoke-RestMethod -Method Post -Uri <url>`. Other methods get 405. Running it again bumps
-each definition's version, so open panels show "Definition changed".
+**Configuring the site (admin page, since T063).** The temporary `dev-seed` web trigger is gone.
+Everything is set up in Jira settings → Apps → **Scrutineer** (`/jira/settings/apps/<appId>/<envId>`;
+the development environment ID is `fd13c98b-98fe-49d6-ba36-d8d3c3bcf302`). To rebuild the demo
+setup from scratch:
 
-The trigger is `static` (fixed outputs in the manifest, chosen by `outputKey`), not `dynamic`:
-a dynamic web trigger makes the app lose **Runs on Atlassian** eligibility. Function and
-module keys share one namespace, so the function is `dev-seed-fn`.
+1. Settings: project **CLSD**, save, then status **In Review By Legal** (10044) and time zone
+   **Asia/Shanghai**, save again.
+2. For "Request a contract review" (126), "NDA" (320) and "Employment contract" (321), click
+   **Use a preset** and choose vendor, NDA and employment. Map Contract value field →
+   `customfield_10840`, Counterparty → Party Name `customfield_10169`, Legal reviewer →
+   `customfield_10842`.
+3. CLSD has no JSM approval step (R4), so edit the vendor definition's **Finance approval
+   recorded** check: Where the approval is recorded → *A field on the request*, Approval field →
+   Finance approval `customfield_10841`, values `Approved`. Save.
+
+The admin page is a fixed-height frame that scrolls inside itself, so in the built-in browser
+drag its scrollbar rather than using the mouse wheel.
 
 ## Validation log
 
@@ -166,3 +174,12 @@ module keys share one namespace, so the function is `dev-seed-fn`.
 | 2026-12-07 | T052 V6 on CLSD-6: override with an empty note | Pass: blocked, the note field turns red with "A note is required…" |
 | 2026-12-07 | T052 V5 on CLSD-6: override finance approval with "CFO approved by phone", then re-run | Pass with an adaptation. The finance row shows Overridden by Mariah Azmir Faizal with the time and note; the result drops to Needs attention (1) and stays that way after re-running. The spec's **Ready** also needs the signed quote attached, which was not done on the dev site |
 | 2026-12-07 | T052 remove override on CLSD-6 | Pass: back to Needs attention (2) with finance flagged. CLSD-6 is left in its original state for the demo |
+| 2026-12-07 | Phase 5 `npm run verify` (validation rules, applyPreset, admin adapters, admin service with ADMINISTER on every call) | Pass (270 tests, 1 todo) |
+| 2026-12-07 | Phase 5 deploy (4.1.0): `jira:adminPage` added, dev seed web trigger removed | Pass with no install upgrade. Still eligible for Runs on Atlassian |
+| 2026-12-07 | Admin page loads with the saved settings and all 14 CLSD request types; the 3 seeded definitions show version 1 | Pass |
+| 2026-12-07 | V8: add a required-attachment check with no keyword, save | Pass: refused. The check's border and the keyword field turn red with "Add at least one filename keyword."; nothing is saved |
+| 2026-12-07 | V7: vendor finance threshold 50,000 → 150,000 through the admin page (saved as version 2) | Pass: CLSD-6's panel shows "Definition changed" before the re-run. After it, finance approval is N/A ("the value 120,000 is not above 150,000") and the result is Needs attention (1) |
+| 2026-12-07 | Preset flow on "Request a legal review" (unused type): NDA preset with nothing mapped, then Counterparty → Party Name | Pass: first refused with the Counterparty picker in red; then applied and opened in the editor as version 1. The test definition was then deleted, which put the type back to "No definition" |
+| 2026-12-07 | Demo state restored | Vendor threshold set back to 50,000 through the admin page (version 3). CLSD-6 re-run: Needs attention (2) again |
+| 2026-12-07 | UI fixes found while testing, deployed as 4.2.0–4.3.0 | Removed stray list bullets and the duplicate page heading, cleared a stale "Saved" message after edits, stopped long titles squashing the on/off toggles, and replaced "Map $counterparty…" with plain field-mapping errors that clear when a field is chosen |
+| 2026-12-07 | Non-admin access | Not run on the site: no second, non-admin account is available. Covered by unit tests (every admin resolver refuses without ADMINISTER and writes nothing), and Jira only lists `jira:adminPage` for admins. **To do by the user** with a non-admin test account |

@@ -6,7 +6,8 @@
  * Only Must and Should checks appear here. Stretch checks (signatureBlock, routingHint) can be
  * added by the admin, but are left out so the golden results (SC-004) stay fixed.
  */
-import type { CheckConfig, PresetId } from './types';
+import type { ValidationDetail } from '../errors';
+import type { CheckConfig, DefinitionOfReady, PresetId } from './types';
 
 export const FIELD_PLACEHOLDERS = ['$contractValue', '$counterparty', '$reviewer'] as const;
 export type FieldPlaceholder = (typeof FIELD_PLACEHOLDERS)[number];
@@ -227,4 +228,53 @@ export function resolvePresetFields(
   });
 
   return { checks, missing: [...missing] };
+}
+
+export interface ApplyPresetArgs {
+  presetId: string;
+  requestTypeId: string;
+  /** Display name; defaults to the request type name in the admin service. */
+  name: string;
+  fieldMap: Partial<Record<string, string>>;
+  at: string;
+  by: string;
+}
+
+/**
+ * Build a definition from a preset (FR-054). The result starts at version 1; the admin service
+ * bumps it past any existing definition when it saves. Every `$` placeholder the preset needs
+ * must be mapped, except `$reviewer` (the reviewer check also accepts the assignee).
+ */
+export function applyPreset(args: ApplyPresetArgs): {
+  definition: DefinitionOfReady | null;
+  details: ValidationDetail[];
+} {
+  const preset = getPreset(args.presetId as PresetId);
+  if (!preset) {
+    return { definition: null, details: [{ field: 'presetId', message: 'Choose a preset.' }] };
+  }
+  const fieldMap: Partial<Record<FieldPlaceholder, string>> = {};
+  for (const placeholder of FIELD_PLACEHOLDERS) {
+    const value = args.fieldMap[placeholder];
+    if (typeof value === 'string' && value.trim() !== '') fieldMap[placeholder] = value.trim();
+  }
+  const { checks, missing } = resolvePresetFields(preset, fieldMap);
+  const details = missing.map((placeholder) => ({
+    field: `fieldMap.${placeholder}`,
+    message: `Map ${placeholder} to one of your fields.`,
+  }));
+  if (details.length > 0) return { definition: null, details };
+
+  return {
+    definition: {
+      requestTypeId: args.requestTypeId,
+      name: args.name,
+      version: 1,
+      checks,
+      presetId: preset.id,
+      updatedAt: args.at,
+      updatedBy: args.by,
+    },
+    details: [],
+  };
 }

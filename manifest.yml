@@ -8,6 +8,14 @@ modules:
         function: panel-resolver
       title: Scrutineer
       icon: resource:panel;icon.svg
+  # Settings and definitions of ready (US3). Jira shows it to Jira admins only; every
+  # resolver call also checks ADMINISTER (FR-050).
+  jira:adminPage:
+    - key: scrutineer-settings
+      resource: admin
+      resolver:
+        function: admin-resolver
+      title: Scrutineer
   # JQL search on the stored result (FR-023, research R3):
   #   scrutineerState = "attention", scrutineerFlags > 0, scrutineerCheckedAt >= -7d
   jira:entityProperty:
@@ -24,28 +32,16 @@ modules:
         - path: checkedAt
           type: date
           searchAlias: scrutineerCheckedAt
-  # TEMPORARY (T038): dev-only seed. Remove with src/dev/seed.ts in T063.
-  webtrigger:
-    - key: dev-seed
-      function: dev-seed-fn
-      # static, not dynamic: dynamic web triggers lose Runs on Atlassian eligibility.
-      response:
-        type: static
-        outputs:
-          - key: seeded
-            statusCode: 200
-            contentType: text/plain
-            body: Settings and the 3 dev definitions were saved.
-          - key: use-post
-            statusCode: 405
-            contentType: text/plain
-            body: Use POST.
   function:
     - key: panel-resolver
       handler: index.panelHandler
-    - key: dev-seed-fn
-      handler: index.seedHandler
+    - key: admin-resolver
+      handler: index.adminHandler
 resources:
+  - key: admin
+    path: ui/admin/dist
+    tunnel:
+      port: 3001
   - key: panel
     path: ui/panel/dist
     tunnel:

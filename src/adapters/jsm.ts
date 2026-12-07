@@ -86,3 +86,29 @@ export async function getApprovals(issueIdOrKey: string, as: As): Promise<Approv
   }
   return approvals;
 }
+
+export interface ServiceDeskInfo {
+  id: string;
+  projectKey: string;
+  projectName: string;
+}
+
+/** Every service desk the caller can see, across all pages (the admin project picker). */
+export async function listServiceDesks(as: As = 'user'): Promise<ServiceDeskInfo[]> {
+  const desks: ServiceDeskInfo[] = [];
+  let start = 0;
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const result = await requestJira<
+      JsmPage<{ id: string | number; projectKey: string; projectName: string }>
+    >(
+      as,
+      route`/rest/servicedeskapi/servicedesk?start=${String(start)}&limit=${String(PAGE_SIZE)}`,
+    );
+    for (const d of result.values) {
+      desks.push({ id: String(d.id), projectKey: d.projectKey, projectName: d.projectName });
+    }
+    if (result.isLastPage || result.values.length === 0) break;
+    start += result.values.length;
+  }
+  return desks;
+}

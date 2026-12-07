@@ -171,3 +171,69 @@ export async function hasProjectPermission(
   );
   return body?.permissions?.[permission]?.havePermission === true;
 }
+
+/** Whether the current user holds a global permission, e.g. ADMINISTER for the admin page. */
+export async function hasGlobalPermission(permission: string): Promise<boolean> {
+  const body = await requestJira<MyPermissionsResponse>(
+    'user',
+    route`/rest/api/3/mypermissions?permissions=${permission}`,
+  );
+  return body?.permissions?.[permission]?.havePermission === true;
+}
+
+// ---------------------------------------------------------------------------
+// Admin lookups (T057)
+// ---------------------------------------------------------------------------
+
+export interface StatusInfo {
+  id: string;
+  name: string;
+}
+
+interface RawIssueTypeStatuses {
+  statuses?: { id?: string | number; name?: string }[];
+}
+
+/**
+ * Every status used by the project's workflows, once each, in first-seen order. Jira lists
+ * statuses per issue type, so the same status usually appears several times.
+ */
+export async function listProjectStatuses(
+  projectKey: string,
+  as: As = 'user',
+): Promise<StatusInfo[]> {
+  const byType = await requestJira<RawIssueTypeStatuses[]>(
+    as,
+    route`/rest/api/3/project/${projectKey}/statuses`,
+  );
+  const seen = new Map<string, StatusInfo>();
+  for (const type of byType ?? []) {
+    for (const s of type.statuses ?? []) {
+      if (s.id === undefined) continue;
+      const id = String(s.id);
+      if (!seen.has(id)) seen.set(id, { id, name: s.name ?? id });
+    }
+  }
+  return [...seen.values()];
+}
+
+export interface FieldInfo {
+  id: string;
+  name: string;
+  /** The schema type, e.g. "number", "string", "option", "user", "date". Empty if unknown. */
+  type: string;
+}
+
+interface RawField {
+  id: string;
+  name?: string;
+  schema?: { type?: string };
+}
+
+/** Every field on the site, sorted by name, for the field pickers. */
+export async function listFields(as: As = 'user'): Promise<FieldInfo[]> {
+  const fields = await requestJira<RawField[]>(as, route`/rest/api/3/field`);
+  return (fields ?? [])
+    .map((f) => ({ id: String(f.id), name: f.name ?? String(f.id), type: f.schema?.type ?? '' }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}

@@ -9,7 +9,7 @@ vi.mock('@forge/api', () => ({
 }));
 vi.mock('../../../src/adapters/jira', () => ({ requestJira }));
 
-import { getRequest, listRequestTypes } from '../../../src/adapters/jsm';
+import { getRequest, listRequestTypes, listServiceDesks } from '../../../src/adapters/jsm';
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -60,6 +60,33 @@ describe('listRequestTypes', () => {
       2,
       'user',
       '/rest/servicedeskapi/servicedesk/10/requesttype?start=2&limit=50',
+    );
+  });
+});
+
+describe('listServiceDesks', () => {
+  it('follows pages and maps id, projectKey and projectName', async () => {
+    requestJira
+      .mockResolvedValueOnce({
+        values: [{ id: 10, projectKey: 'CLSD', projectName: 'Contract legal' }],
+        isLastPage: false,
+        start: 0,
+        size: 1,
+      })
+      .mockResolvedValueOnce({
+        values: [{ id: '11', projectKey: 'IT', projectName: 'IT help' }],
+        isLastPage: true,
+        start: 1,
+        size: 1,
+      });
+    expect(await listServiceDesks()).toEqual([
+      { id: '10', projectKey: 'CLSD', projectName: 'Contract legal' },
+      { id: '11', projectKey: 'IT', projectName: 'IT help' },
+    ]);
+    expect(requestJira).toHaveBeenNthCalledWith(
+      2,
+      'user',
+      '/rest/servicedeskapi/servicedesk?start=1&limit=50',
     );
   });
 });

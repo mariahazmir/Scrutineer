@@ -157,21 +157,21 @@ from the 15-day build plan. **Feature freeze: 2026-12-18** (Constitution VII).
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T054 [P] [US3] Definition and settings validation tests for every rule in data-model.md "Validation rules on save" (CheckConfig.title, CheckConfig.fixHint, CheckConfig.owedBy, CheckConfig.id uniqueness, params by type, Settings.placeholderPatterns regex compile with a length limit) in tests/unit/engine/validate.test.ts
-- [ ] T055 [P] [US3] Preset application tests (fieldMap substitution, unmapped placeholder → validation error, DefinitionOfReady.version starts at 1 per data-model.md) in tests/unit/engine/presets.test.ts
+- [x] T054 [P] [US3] Definition and settings validation tests for every rule in data-model.md "Validation rules on save" (CheckConfig.title, CheckConfig.fixHint, CheckConfig.owedBy, CheckConfig.id uniqueness, params by type, Settings.placeholderPatterns regex compile with a length limit) in tests/unit/engine/validate.test.ts
+- [x] T055 [P] [US3] Preset application tests (fieldMap substitution, unmapped placeholder → validation error, DefinitionOfReady.version starts at 1 per data-model.md) in tests/unit/engine/presets.test.ts
 
 ### Implementation for User Story 3
 
-- [ ] T056 [US3] Implement `validateDefinition`, `validateSettings` and `applyPreset` in src/engine/validate.ts and src/engine/presets.ts so T054–T055 pass
-- [ ] T057 [P] [US3] Add adapter calls `listServiceDesks`, `listProjectStatuses(projectKey)`, `listFields()` and `hasGlobalPermission("ADMINISTER")` to src/adapters/jira.ts and src/adapters/jsm.ts
-- [ ] T058 [US3] Implement the admin resolvers `getAdminState`, `saveSettings`, `getDefinition`, `saveDefinition` (rejects a data-model.md DefinitionOfReady.requestTypeId that is not in the service desk, increments data-model.md DefinitionOfReady.version and keeps `defs:index` up to date), `deleteDefinition`, `listPresets` and `applyPreset` per contracts/resolvers.md. `saveSettings` rejects a data-model.md Settings.readyStatusId outside the chosen project's workflow. Every write has an ADMINISTER check. File: src/resolvers/admin.ts
-- [ ] T059 [US3] Register the `jira:adminPage` module `scrutineer-settings` with resource ui/admin/dist in manifest.yml
-- [ ] T060 [P] [US3] Build the SettingsSection in ui/admin/src/components/SettingsSection.tsx: a project picker for data-model.md Settings.projectKey (required before any check runs; the panel shows "not configured" until it is set), a ready-status picker for data-model.md Settings.readyStatusId (limited to the chosen project's statuses), and a time zone that defaults to the browser per data-model.md Settings.timeZone
-- [ ] T061 [P] [US3] Build the RequestTypeList (each type with definition version and check count, or "No definition") in ui/admin/src/components/RequestTypeList.tsx
-- [ ] T062 [US3] Build the DefinitionEditor (add, edit, enable/disable per data-model.md CheckConfig.enabled, reorder and remove checks, a parameter form per CheckType, inline validation errors from `VALIDATION.details`) in ui/admin/src/components/DefinitionEditor.tsx
-- [ ] T063 [US3] Build the PresetDialog (choose preset → request type → map `$` placeholders to fields) in ui/admin/src/components/PresetDialog.tsx. Then **delete** the dev seed (src/dev/seed.ts and its manifest entry from T038)
-- [ ] T064 [US3] Add the "Definition changed since last run" notice (compare ReadinessResult.definitionVersion with DefinitionOfReady.version per data-model.md) in src/resolvers/panel.ts and ui/panel/src/App.tsx
-- [ ] T065 [US3] Reinstall on the dev site, configure through the admin UI only, and run quickstart V7–V8 plus a non-admin access check. Record the results in docs/DEV.md
+- [x] T056 [US3] Implement `validateDefinition`, `validateSettings` and `applyPreset` in src/engine/validate.ts and src/engine/presets.ts so T054–T055 pass
+- [x] T057 [P] [US3] Add adapter calls `listServiceDesks`, `listProjectStatuses(projectKey)`, `listFields()` and `hasGlobalPermission("ADMINISTER")` to src/adapters/jira.ts and src/adapters/jsm.ts
+- [x] T058 [US3] Implement the admin resolvers `getAdminState`, `saveSettings`, `getDefinition`, `saveDefinition` (rejects a data-model.md DefinitionOfReady.requestTypeId that is not in the service desk, increments data-model.md DefinitionOfReady.version and keeps `defs:index` up to date), `deleteDefinition`, `listPresets` and `applyPreset` per contracts/resolvers.md. `saveSettings` rejects a data-model.md Settings.readyStatusId outside the chosen project's workflow. Every write has an ADMINISTER check. File: src/resolvers/admin.ts
+- [x] T059 [US3] Register the `jira:adminPage` module `scrutineer-settings` with resource ui/admin/dist in manifest.yml
+- [x] T060 [P] [US3] Build the SettingsSection in ui/admin/src/components/SettingsSection.tsx: a project picker for data-model.md Settings.projectKey (required before any check runs; the panel shows "not configured" until it is set), a ready-status picker for data-model.md Settings.readyStatusId (limited to the chosen project's statuses), and a time zone that defaults to the browser per data-model.md Settings.timeZone
+- [x] T061 [P] [US3] Build the RequestTypeList (each type with definition version and check count, or "No definition") in ui/admin/src/components/RequestTypeList.tsx
+- [x] T062 [US3] Build the DefinitionEditor (add, edit, enable/disable per data-model.md CheckConfig.enabled, reorder and remove checks, a parameter form per CheckType, inline validation errors from `VALIDATION.details`) in ui/admin/src/components/DefinitionEditor.tsx
+- [x] T063 [US3] Build the PresetDialog (choose preset → request type → map `$` placeholders to fields) in ui/admin/src/components/PresetDialog.tsx. Then **delete** the dev seed (src/dev/seed.ts and its manifest entry from T038)
+- [x] T064 [US3] Add the "Definition changed since last run" notice (compare ReadinessResult.definitionVersion with DefinitionOfReady.version per data-model.md) in src/resolvers/panel.ts and ui/panel/src/App.tsx
+- [ ] T065 (V7, V8 and the preset flow pass on the dev site; the non-admin check still needs a non-admin account, see docs/DEV.md) [US3] Reinstall on the dev site, configure through the admin UI only, and run quickstart V7–V8 plus a non-admin access check. Record the results in docs/DEV.md
 
 **Checkpoint**: Nothing is hardcoded. Any team can define "ready" (Constitution VI).
 
@@ -268,6 +268,7 @@ from the 15-day build plan. **Feature freeze: 2026-12-18** (Constitution VII).
 - [ ] T095 [P] Write the demo data seeder (creates LEGAL-12/13/14 with fields and fixture attachments via REST) in scripts/seed-demo.ts
 - [ ] T096 [P] Write the judges' setup guide (install link → configure → seed demo data → expected results, under 10 minutes) in docs/SETUP.md, based on build/specs/001-scrutineering-check/quickstart.md
 - [ ] T097 [P] Accessibility pass: keyboard-only walkthrough of the panel, override modal and admin editor; icon plus colour on every status. Record the results in docs/DEV.md
+- [ ] T105 [P] Design-consistency pass against Atlassian's current interface, before the freeze if possible. Compare the panel and admin page side by side with Jira's own issue panels and settings pages, in light and dark themes. Replace the text arrows (↑ ↓) in ui/admin/src/components/DefinitionEditor.tsx with ADS icons, routed through an icons.ts with `unwrapDefault` like ui/panel/src/icons.ts. Move form labels, help and error text in ui/admin/src/components/fields.tsx to `@atlaskit/form` (Field, HelperMessage, ErrorMessage). Use ADS tokens only for borders, padding and heading sizes (no hand-picked values). Check whether the admin page can grow with its content instead of a fixed-height frame with its own scrollbar. Record before/after screenshots and anything left as is in docs/DEV.md
 - [ ] T098 [P] Performance check (SC-001): log `runCheck` timings for LEGAL-12 with 5 attachments in docs/DEV.md and fix anything over 5 s
 - [ ] T099 Run the full quickstart validation V1–V15 and the 10× determinism run (SC-002) on the dev site. Record the results in docs/DEV.md
 - [ ] T100 Fresh-site install test: generate the install link, install on a clean site, follow docs/SETUP.md with a timer (SC-005), and fix any gaps in the docs
@@ -309,7 +310,7 @@ Tests (red) → engine checks → adapters/service → resolvers → UI → depl
 - US3: T054 and T055, then T057, T060 and T061.
 - US4: T066 and T067, then T068 and T069.
 - US6: T073, T074 and T075 together. T080 and T081 can run alongside T076–T079.
-- Polish: T095, T096, T097, T098 and T101.
+- Polish: T095, T096, T097, T098, T101 and T105.
 
 ---
 

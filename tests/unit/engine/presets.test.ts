@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   FIELD_PLACEHOLDERS,
   PRESETS,
+  applyPreset,
   getPreset,
   resolvePresetFields,
 } from '../../../src/engine/presets';
+import { validateDefinition } from '../../../src/engine/validate';
 import { evaluate } from '../../../src/engine/evaluate';
 import { CHECK_TYPES, DEFAULT_PLACEHOLDER_PATTERNS, OWED_BY } from '../../../src/engine/types';
 import { fieldMap, golden, presetDefinition } from './fixtures';
@@ -145,5 +147,56 @@ describe('golden fixtures', () => {
     expect(String(s.fields.duedate) < s.today).toBe(true);
     expect(s.assigneeAccountId).toBeNull();
     expect(s.fields.customfield_10102).toBeNull();
+  });
+});
+
+describe('applyPreset', () => {
+  const base = {
+    requestTypeId: '126',
+    name: 'Request a contract review',
+    at: '2026-12-13T00:00:00.000Z',
+    by: 'admin-1',
+  };
+
+  it('substitutes mapped fields and starts at version 1', () => {
+    const { definition, details } = applyPreset({ ...base, presetId: 'vendor', fieldMap });
+    expect(details).toEqual([]);
+    expect(definition).toMatchObject({
+      requestTypeId: '126',
+      name: 'Request a contract review',
+      version: 1,
+      presetId: 'vendor',
+      updatedBy: 'admin-1',
+    });
+    expect(JSON.stringify(definition?.checks.map((c) => c.params))).not.toMatch(/"\$[A-Za-z]/);
+    expect(validateDefinition(definition)).toEqual([]);
+  });
+
+  it('reports each unmapped placeholder as a validation error', () => {
+    const { definition, details } = applyPreset({
+      ...base,
+      presetId: 'vendor',
+      fieldMap: { $reviewer: 'customfield_10102' },
+    });
+    expect(definition).toBeNull();
+    expect(details.map((d) => d.field).sort()).toEqual([
+      'fieldMap.$contractValue',
+      'fieldMap.$counterparty',
+    ]);
+  });
+
+  it('lets $reviewer stay unmapped', () => {
+    const { details } = applyPreset({
+      ...base,
+      presetId: 'nda',
+      fieldMap: { $counterparty: 'customfield_10101' },
+    });
+    expect(details).toEqual([]);
+  });
+
+  it('refuses an unknown preset', () => {
+    expect(applyPreset({ ...base, presetId: 'lease', fieldMap }).details).toEqual([
+      { field: 'presetId', message: 'Choose a preset.' },
+    ]);
   });
 });

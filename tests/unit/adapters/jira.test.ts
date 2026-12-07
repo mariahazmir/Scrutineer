@@ -18,7 +18,14 @@ vi.mock('@forge/api', () => ({
     ),
 }));
 
-import { hasProjectPermission, requestJira, statusToErrorCode } from '../../../src/adapters/jira';
+import {
+  hasGlobalPermission,
+  hasProjectPermission,
+  listFields,
+  listProjectStatuses,
+  requestJira,
+  statusToErrorCode,
+} from '../../../src/adapters/jira';
 import { AppError } from '../../../src/errors';
 
 function response(status: number, body = ''): Response {
@@ -123,5 +130,80 @@ describe('hasProjectPermission', () => {
     await expect(hasProjectPermission('CLSD', 'SERVICEDESK_AGENT')).resolves.toBe(false);
     requestJiraMock.mockResolvedValueOnce(response(200, JSON.stringify({ permissions: {} })));
     await expect(hasProjectPermission('CLSD', 'SERVICEDESK_AGENT')).resolves.toBe(false);
+  });
+});
+
+describe('hasGlobalPermission', () => {
+  it('asks Jira as the user, with no project', async () => {
+    requestJiraMock.mockResolvedValue(
+      response(200, JSON.stringify({ permissions: { ADMINISTER: { havePermission: true } } })),
+    );
+    await expect(hasGlobalPermission('ADMINISTER')).resolves.toBe(true);
+    expect(asUser).toHaveBeenCalledTimes(1);
+    expect(requestJiraMock.mock.calls[0]?.[0]).toBe(
+      '/rest/api/3/mypermissions?permissions=ADMINISTER',
+    );
+  });
+
+  it('is false when Jira says no or leaves the permission out', async () => {
+    requestJiraMock.mockResolvedValueOnce(
+      response(200, JSON.stringify({ permissions: { ADMINISTER: { havePermission: false } } })),
+    );
+    await expect(hasGlobalPermission('ADMINISTER')).resolves.toBe(false);
+    requestJiraMock.mockResolvedValueOnce(response(200, '{}'));
+    await expect(hasGlobalPermission('ADMINISTER')).resolves.toBe(false);
+  });
+});
+
+describe('listProjectStatuses', () => {
+  it('flattens the statuses of every issue type, once each', async () => {
+    requestJiraMock.mockResolvedValue(
+      response(
+        200,
+        JSON.stringify([
+          {
+            name: 'Task',
+            statuses: [
+              { id: '1', name: 'Open' },
+              { id: '10044', name: 'In Review By Legal' },
+            ],
+          },
+          {
+            name: 'Bug',
+            statuses: [
+              { id: 10044, name: 'In Review By Legal' },
+              { id: '3', name: 'Done' },
+            ],
+          },
+          { name: 'Empty' },
+        ]),
+      ),
+    );
+    expect(await listProjectStatuses('CLSD')).toEqual([
+      { id: '1', name: 'Open' },
+      { id: '10044', name: 'In Review By Legal' },
+      { id: '3', name: 'Done' },
+    ]);
+    expect(requestJiraMock.mock.calls[0]?.[0]).toBe('/rest/api/3/project/CLSD/statuses');
+  });
+});
+
+describe('listFields', () => {
+  it('maps id, name and schema type, sorted by name', async () => {
+    requestJiraMock.mockResolvedValue(
+      response(
+        200,
+        JSON.stringify([
+          { id: 'customfield_10840', name: 'Contract value', schema: { type: 'number' } },
+          { id: 'attachment', name: 'Attachment', schema: { type: 'array' } },
+          { id: 'thumbnail', name: 'Images' },
+        ]),
+      ),
+    );
+    expect(await listFields()).toEqual([
+      { id: 'attachment', name: 'Attachment', type: 'array' },
+      { id: 'customfield_10840', name: 'Contract value', type: 'number' },
+      { id: 'thumbnail', name: 'Images', type: '' },
+    ]);
   });
 });
