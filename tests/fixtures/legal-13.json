@@ -1,0 +1,43 @@
+{
+  "issueId": "10013",
+  "issueKey": "LEGAL-13",
+  "projectKey": "LEGAL",
+  "requestTypeId": "26",
+  "statusId": "10001",
+  "assigneeAccountId": "acc-dana",
+  "fields": {
+    "customfield_10101": "Globex Corporation",
+    "customfield_10102": { "accountId": "acc-dana", "displayName": "Dana Reviewer" },
+    "duedate": "2026-12-15"
+  },
+  "attachments": [
+    {
+      "id": "20002",
+      "filename": "Mutual_NDA_Globex.docx",
+      "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "size": 31877,
+      "created": "2026-12-09T10:05:00.000+0800"
+    }
+  ],
+  "approvals": [],
+  "linkedPages": [],
+  "documents": [
+    {
+      "attachmentId": "20002",
+      "filename": "Mutual_NDA_Globex.docx",
+      "paragraphs": [
+        "MUTUAL NON-DISCLOSURE AGREEMENT",
+        "This Agreement is made on 9 December 2026 between Example Co Limited and Globex Corporation.",
+        "1. Each party may disclose confidential information to the other for the Purpose.",
+        "2. The receiving party shall use confidential information only for the Purpose.",
+        "3. This Agreement lasts for three years from the date above.",
+        "4. This Agreement is governed by the laws of England and Wales.",
+        "Signed for and on behalf of Example Co Limited",
+        "Signed for and on behalf of Globex Corporation"
+      ]
+    }
+  ],
+  "skippedDocuments": [],
+  "today": "2026-12-10",
+  "dataRead": ["fields", "attachmentMeta", "documentText"]
+}

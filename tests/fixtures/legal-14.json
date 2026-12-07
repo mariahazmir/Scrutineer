@@ -1,0 +1,43 @@
+{
+  "issueId": "10014",
+  "issueKey": "LEGAL-14",
+  "projectKey": "LEGAL",
+  "requestTypeId": "27",
+  "statusId": "10001",
+  "assigneeAccountId": null,
+  "fields": {
+    "customfield_10101": "Jordan Lee",
+    "customfield_10102": null,
+    "duedate": "2026-12-09"
+  },
+  "attachments": [
+    {
+      "id": "20003",
+      "filename": "Employment_contract_Jordan_Lee.docx",
+      "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "size": 40215,
+      "created": "2026-12-08T16:45:00.000+0800"
+    }
+  ],
+  "approvals": [],
+  "linkedPages": [],
+  "documents": [
+    {
+      "attachmentId": "20003",
+      "filename": "Employment_contract_Jordan_Lee.docx",
+      "paragraphs": [
+        "CONTRACT OF EMPLOYMENT",
+        "This contract is between Example Co Limited (the Employer) and Jordan Lee (the Employee).",
+        "1. The Employee's employment starts on 5 January 2027.",
+        "2. The Employee's job title is Senior Analyst.",
+        "3. The Employee's salary is 65,000 per year, paid monthly.",
+        "4. Either party may end this contract with three months' notice.",
+        "Signed by the Employer",
+        "Signed by the Employee"
+      ]
+    }
+  ],
+  "skippedDocuments": [],
+  "today": "2026-12-10",
+  "dataRead": ["fields", "attachmentMeta", "documentText"]
+}

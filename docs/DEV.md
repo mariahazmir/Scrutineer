@@ -115,5 +115,6 @@ The queue view `/jira/servicedesk/projects/CLSD/issues/CLSD-n` opens the item di
 | 2026-12-07 | `npm run verify` (smoke test, engine lint guard) | Pass |
 | 2026-12-07 | `npm run build:ui` (panel + admin) | Pass |
 | 2026-12-07 | `forge install -e development --site one-atlas-antp.atlassian.net --product jira` (scope `read:jira-work`) | Pass |
+| 2026-12-07 | Phase 2 `npm run verify`: engine types, normalise, `evaluate` (guarantees 1–5), store/Jira/JSM adapters, envelope, presets, golden fixtures | Pass (101 tests) |
 | 2026-12-07 | Hello panel on CLSD-4 (Custom UI → `getHello` resolver → issue key) | Pass: "Scrutineer is installed on CLSD-4." |
 | 2026-12-07 | `forge deploy -e development` (v2.0.0, forge lint clean) | Pass. The first try failed with "TypeScript emitted no output" because tsconfig had `noEmit`. Fixed: emit is now on, and the `typecheck` script passes `--noEmit` itself |

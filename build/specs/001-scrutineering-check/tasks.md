@@ -69,17 +69,17 @@ from the 15-day build plan. **Feature freeze: 2026-12-18** (Constitution VII).
 
 **⚠️ CRITICAL**: No user story work begins until this phase is complete.
 
-- [ ] T011 [P] Define every enumeration and entity type in src/engine/types.ts exactly as listed in data-model.md (Enumerations, Settings, DefinitionOfReady, CheckConfig with params by type, IssueSnapshot, CheckOutcome, ReadinessResult, Override)
-- [ ] T012 [P] Write tests for name and field normalisation (lower-case, collapse whitespace, strip `.,;:'"()`, empty-value detection for null/""/[]) in tests/unit/engine/normalise.test.ts
-- [ ] T013 [P] Implement normalisation helpers in src/engine/normalise.ts so T012 passes
-- [ ] T014 Write `evaluate` tests for contracts/engine.md guarantees 1–5 in tests/unit/engine/evaluate.test.ts: determinism, definition order, disabled checks skipped, `not-a-request` and `no-definition` overall results, and `flagCount` computed per data-model.md ReadinessResult.flagCount
-- [ ] T015 Implement `evaluate()` in src/engine/evaluate.ts with a check registry in src/engine/checks/index.ts, so the T014 tests pass using a stub check. Compute ReadinessResult.overall per data-model.md
-- [ ] T016 [P] Implement the KVS store adapter in src/adapters/store.ts with the typed keys from data-model.md: `settings`, `def:{requestTypeId}`, `defs:index`, `result:{issueId}`, `history:{issueId}` and `override:{issueId}:{checkId}`. Keys use issue IDs, never issue keys (research R2)
-- [ ] T017 [P] Implement the Jira request wrapper in src/adapters/jira.ts: an `as: "user" | "app"` selector, plus mapping of 401/403/404/5xx to the error codes in contracts/resolvers.md
-- [ ] T018 [P] Implement JSM adapter calls `getRequest` (returns requestTypeId) and `listRequestTypes(serviceDeskId)` in src/adapters/jsm.ts (research R10)
-- [ ] T019 [P] Implement the resolver response envelope `{ok,data}|{ok:false,error}` and its helpers in src/resolvers/envelope.ts
-- [ ] T020 Define the four presets (nda, vendor, employment, policy) with `$contractValue`, `$counterparty` and `$reviewer` field placeholders in src/engine/presets.ts. Every check sets data-model.md CheckConfig.id, CheckConfig.title, CheckConfig.owedBy and CheckConfig.fixHint
-- [ ] T021 Create golden IssueSnapshot fixtures tests/fixtures/legal-12.json, legal-13.json and legal-14.json with the data in the contracts/engine.md "Golden fixtures" table
+- [x] T011 [P] Define every enumeration and entity type in src/engine/types.ts exactly as listed in data-model.md (Enumerations, Settings, DefinitionOfReady, CheckConfig with params by type, IssueSnapshot, CheckOutcome, ReadinessResult, Override)
+- [x] T012 [P] Write tests for name and field normalisation (lower-case, collapse whitespace, strip `.,;:'"()`, empty-value detection for null/""/[]) in tests/unit/engine/normalise.test.ts
+- [x] T013 [P] Implement normalisation helpers in src/engine/normalise.ts so T012 passes
+- [x] T014 Write `evaluate` tests for contracts/engine.md guarantees 1–5 in tests/unit/engine/evaluate.test.ts: determinism, definition order, disabled checks skipped, `not-a-request` and `no-definition` overall results, and `flagCount` computed per data-model.md ReadinessResult.flagCount
+- [x] T015 Implement `evaluate()` in src/engine/evaluate.ts with a check registry in src/engine/checks/index.ts, so the T014 tests pass using a stub check. Compute ReadinessResult.overall per data-model.md
+- [x] T016 [P] Implement the KVS store adapter in src/adapters/store.ts with the typed keys from data-model.md: `settings`, `def:{requestTypeId}`, `defs:index`, `result:{issueId}`, `history:{issueId}` and `override:{issueId}:{checkId}`. Keys use issue IDs, never issue keys (research R2)
+- [x] T017 [P] Implement the Jira request wrapper in src/adapters/jira.ts: an `as: "user" | "app"` selector, plus mapping of 401/403/404/5xx to the error codes in contracts/resolvers.md
+- [x] T018 [P] Implement JSM adapter calls `getRequest` (returns requestTypeId) and `listRequestTypes(serviceDeskId)` in src/adapters/jsm.ts (research R10)
+- [x] T019 [P] Implement the resolver response envelope `{ok,data}|{ok:false,error}` and its helpers in src/resolvers/envelope.ts
+- [x] T020 Define the four presets (nda, vendor, employment, policy) with `$contractValue`, `$counterparty` and `$reviewer` field placeholders in src/engine/presets.ts. Every check sets data-model.md CheckConfig.id, CheckConfig.title, CheckConfig.owedBy and CheckConfig.fixHint
+- [x] T021 Create golden IssueSnapshot fixtures tests/fixtures/legal-12.json, legal-13.json and legal-14.json with the data in the contracts/engine.md "Golden fixtures" table
 
 **Checkpoint**: `npm test` is green and the engine runs end to end with stub checks.
 

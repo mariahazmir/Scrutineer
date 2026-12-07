@@ -1,0 +1,54 @@
+{
+  "issueId": "10012",
+  "issueKey": "LEGAL-12",
+  "projectKey": "LEGAL",
+  "requestTypeId": "25",
+  "statusId": "10001",
+  "assigneeAccountId": "acc-dana",
+  "fields": {
+    "customfield_10100": 120000,
+    "customfield_10101": "Acme Ltd",
+    "customfield_10102": null,
+    "duedate": "2026-12-17"
+  },
+  "attachments": [
+    {
+      "id": "20001",
+      "filename": "Draft_v3.docx",
+      "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "size": 48213,
+      "created": "2026-12-09T14:20:00.000+0800"
+    }
+  ],
+  "approvals": [],
+  "linkedPages": [],
+  "documents": [
+    {
+      "attachmentId": "20001",
+      "filename": "Draft_v3.docx",
+      "paragraphs": [
+        "MASTER SERVICES AGREEMENT",
+        "This Master Services Agreement is made between Example Co Limited and Acme Ltd.",
+        "1. Definitions",
+        "In this Agreement the following terms have the meanings set out below.",
+        "2. Services",
+        "The Supplier shall provide the Services described in Schedule 1.",
+        "3. Fees",
+        "The Customer shall pay the fees set out in Schedule 2 within 30 days of invoice.",
+        "4. Term",
+        "This Agreement starts on the Effective Date and continues for 24 months.",
+        "5. Confidentiality",
+        "Each party shall keep the other party's confidential information secret.",
+        "6. Notices",
+        "Notices to the Supplier shall be sent to [VENDOR] at its registered office.",
+        "7. Governing law",
+        "This Agreement is governed by the laws of England and Wales.",
+        "Signed for and on behalf of Example Co Limited",
+        "Signed for and on behalf of Acme Ltd"
+      ]
+    }
+  ],
+  "skippedDocuments": [],
+  "today": "2026-12-10",
+  "dataRead": ["fields", "attachmentMeta", "approvals", "documentText"]
+}
