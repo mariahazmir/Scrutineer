@@ -1,0 +1,26 @@
+# Scrutineer – Forge app manifest.
+# `app.id` is added by `forge register` (needs a Developer Space; see docs/DEV.md).
+# Modules are added story by story, following build/specs/001-scrutineering-check/tasks.md.
+modules:
+  jira:issuePanel:
+    - key: readiness-panel
+      resource: panel
+      resolver:
+        function: panel-resolver
+      title: Scrutineer
+      icon: resource:panel;icon.svg
+  function:
+    - key: panel-resolver
+      handler: index.panelHandler
+resources:
+  - key: panel
+    path: ui/panel/dist
+    tunnel:
+      port: 3000
+app:
+  runtime:
+    name: nodejs24.x
+  id: ari:cloud:ecosystem::app/75d391fc-a296-4f17-a6e6-11d61c225e98
+permissions:
+  scopes:
+    - read:jira-work

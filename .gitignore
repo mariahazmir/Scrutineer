@@ -1,0 +1,15 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+*.log
+.DS_Store
+# Forge tunnel/local state
+.forge/
+
+# AI-agent skills vendored by `forge skills install` (regenerate with that command).
+# Not app code, and their security-review fixtures contain fake tokens.
+.agents/
+.claude/
+.github/skills/

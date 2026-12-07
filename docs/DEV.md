@@ -1,0 +1,117 @@
+# Developer notes
+
+Working notes for building Scrutineer. Specs live outside this repo in
+`../build/specs/001-scrutineering-check/` (spec, plan, tasks).
+
+## Environment (T001)
+
+| Item | Value |
+|---|---|
+| Dev site | https://one-atlas-antp.atlassian.net (site name `one-atlas-antp`, active, expires 2027-03-04) |
+| Local Node | v26.14.0 via fnm (`%APPDATA%\fnm\node-versions\v26.14.0`). System Node 22.21 is still installed |
+| Forge CLI | 16.1.0, installed globally under fnm Node 26. CLI 14.2.0 is still installed under system Node 22 as a fallback |
+| Forge runtime | `nodejs24.x` (manifest) |
+| Legal project key | `CLSD` (Commercial Legal Service Desk, service desk id `10`, portal 10) |
+
+**Node note:** Forge CLI 16.1 officially supports Node 22.x (≥ 22.23.4) and 24.x (≥ 24.22.1). It
+runs on Node 26 but prints an "unsupported" warning. If anything odd happens, switch with
+`fnm install 24` then `fnm use 24`, and reinstall the CLI under it.
+
+**Login note:** CLI 16 keeps its login in `%LOCALAPPDATA%\Atlassian\Forge\credentials.json`, locked
+to your Windows user. CLI 14 used the Windows Credential Manager, so log in once under CLI 16.
+On 2026-12-07 a login made in terminal tab 1 worked for `forge register`, but no file was left
+behind. Other shells then reported "Not logged in". If that happens again, run `forge login` in
+the shell you deploy from. If it still doesn't stick, set `FORGE_EMAIL` and `FORGE_API_TOKEN` in
+that shell's session (never commit them).
+
+**App ID:** `ari:cloud:ecosystem::app/75d391fc-a296-4f17-a6e6-11d61c225e98` (Developer Space
+`scrutineer`; environments: development, staging, production).
+
+## One-time registration (blocks T002 and T008)
+
+This account is not yet in a Forge **Developer Space**. Registering creates one and asks you to
+accept the Atlassian developer terms, so it has to be done interactively by the account owner:
+
+```powershell
+forge login
+cd scrutineer
+forge register scrutineer
+```
+
+That writes `app.id` into `manifest.yml`. Then:
+
+```powershell
+npm run build:ui
+forge deploy
+forge install --site one-atlas-antp.atlassian.net --product jira
+```
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npm run verify` | typecheck + lint + unit tests (run before every deploy) |
+| `npm test` | Vitest unit tests |
+| `npm run install:ui` | install both UI apps' dependencies |
+| `npm run build:ui` | build `ui/panel/dist` and `ui/admin/dist` |
+
+## Dev-site facts (T010)
+
+Read on 2026-12-07 from the Jira and JSM REST APIs, signed in as the site admin.
+
+**Request types (12) and the work type each maps to**
+
+| Request type | Work type |
+|---|---|
+| Request a contract review | Request a contract review |
+| Request for a Partner Agreement Review | Request a contract review |
+| Current or Prospective customer question | Questions for legal |
+| Event Agreement Question | Questions for legal |
+| Event Attendee Questions | Questions for legal |
+| General Questions for legal | Questions for legal |
+| Marketing Materials or Content Questions | Questions for legal |
+| Product related questions | Questions for legal |
+| Question from a Partner for Legal | Questions for legal |
+| Request a legal review | Questions for legal |
+| Request support with Ironclad | Questions for legal |
+| Emailed request | Emailed request |
+
+**Workflow statuses by work type**
+
+| Work type | Statuses (category) |
+|---|---|
+| Request a contract review | To Do (new), In Review By Legal, With Other Party (in progress), Resolved, Cancelled (done) |
+| Questions for legal, Emailed request | To Do, In Progress, Done |
+| Task, Sub-task | Open, Reopened, Pending, Work in progress, Done |
+
+**Open question 1, is there a "Ready for review" status?** No. The nearest is **In Review By
+Legal**, and only on contract reviews. Treat "the request is entering legal review" as the
+transition **To Do → In Review By Legal** for contract reviews. Questions for legal go straight
+to **In Progress**.
+
+**Open question 2, are approvals configured?** No. None of the CLSD statuses are approval steps, and
+all 5 seeded requests (CLSD-1 to CLSD-5) have 0 approvals. Other projects on the site do use
+approval workflows (e.g. ITO Multilevel Approvals), so a CLSD approval step can be added later if
+needed.
+
+**What this means for the build:**
+- The dev seed (T038) and quickstart V9 should set the trigger status to **In Review By Legal**.
+- The `finance-approval` check must use `source: "field"` on this site (research R4 fallback),
+  because there is no JSM approval step to read.
+- The demo issues will be `CLSD-n`, not `LEGAL-12/13/14`.
+
+**Existing requests:** CLSD-1 to CLSD-5 are all "Questions for legal" in To Do. There are no contract
+review requests yet, so the dev seed (T038) has to create them.
+
+**UI note:** `/browse/CLSD-n` sent this account to a "What kind of work do you do?" onboarding page.
+The queue view `/jira/servicedesk/projects/CLSD/issues/CLSD-n` opens the item directly.
+
+## Validation log
+
+| Date | Scenario | Result |
+|---|---|---|
+| 2026-12-07 | `npm run verify` (smoke test, engine lint guard) | Pass |
+| 2026-12-07 | `npm run build:ui` (panel + admin) | Pass |
+| 2026-12-07 | `forge install -e development --site one-atlas-antp.atlassian.net --product jira` (scope `read:jira-work`) | Pass |
+| 2026-12-07 | Hello panel on CLSD-4 (Custom UI → `getHello` resolver → issue key) | Pass: "Scrutineer is installed on CLSD-4." |
+| 2026-12-07 | `forge deploy -e development` (v2.0.0, forge lint clean) | Pass. The first try failed with "TypeScript emitted no output" because tsconfig had `noEmit`. Fixed: emit is now on, and the `typecheck` script passes `--noEmit` itself |
