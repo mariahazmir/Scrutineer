@@ -108,6 +108,40 @@ review requests yet, so the dev seed (T038) has to create them.
 **UI note:** `/browse/CLSD-n` sent this account to a "What kind of work do you do?" onboarding page.
 The queue view `/jira/servicedesk/projects/CLSD/issues/CLSD-n` opens the item directly.
 
+## Dev-site demo setup (Phase 3)
+
+Created on one-atlas-antp for the MVP demo:
+
+**Custom fields** (added to screen 10158, tab "Default"):
+
+| Field | ID | Notes |
+|---|---|---|
+| Party Name (existing, used as counterparty) | `customfield_10169` | |
+| Contract value | `customfield_10840` | Number |
+| Finance approval | `customfield_10841` | Select: Approved / Pending / Declined |
+| Legal reviewer | `customfield_10842` | User picker |
+
+**Request types** (all on issue type 10030): vendor contract = 126 "Request a contract review",
+NDA = 320, Employment contract = 321.
+
+**Demo tickets** (the spec's LEGAL-n map to CLSD-n):
+
+| Spec | Site | Issue ID | Preset | Expected after seed |
+|---|---|---|---|---|
+| LEGAL-12 | CLSD-6 | 66400 | vendor | Needs attention (2): signed-quote, finance-approval. Placeholders and party-name are N/A until Phase 7 |
+| LEGAL-13 | CLSD-7 | 66401 | NDA | Ready |
+| LEGAL-14 | CLSD-8 | 66402 | employment | Needs attention (2): reviewer, deadline |
+
+**Seeding settings and definitions (T038, temporary until T063):** the `dev-seed` web trigger
+(`src/dev/seed.ts`) writes the settings and the 3 definitions from `DEV_SITE`. Get its URL with
+`forge webtrigger` (pick the development install), then send it a POST, for example
+`Invoke-RestMethod -Method Post -Uri <url>`. Other methods get 405. Running it again bumps
+each definition's version, so open panels show "Definition changed".
+
+The trigger is `static` (fixed outputs in the manifest, chosen by `outputKey`), not `dynamic`:
+a dynamic web trigger makes the app lose **Runs on Atlassian** eligibility. Function and
+module keys share one namespace, so the function is `dev-seed-fn`.
+
 ## Validation log
 
 | Date | Scenario | Result |
@@ -118,3 +152,11 @@ The queue view `/jira/servicedesk/projects/CLSD/issues/CLSD-n` opens the item di
 | 2026-12-07 | Phase 2 `npm run verify`: engine types, normalise, `evaluate` (guarantees 1–5), store/Jira/JSM adapters, envelope, presets, golden fixtures | Pass (101 tests) |
 | 2026-12-07 | Hello panel on CLSD-4 (Custom UI → `getHello` resolver → issue key) | Pass: "Scrutineer is installed on CLSD-4." |
 | 2026-12-07 | `forge deploy -e development` (v2.0.0, forge lint clean) | Pass. The first try failed with "TypeScript emitted no output" because tsconfig had `noEmit`. Fixed: emit is now on, and the `typecheck` script passes `--noEmit` itself |
+| 2026-12-07 | Phase 3 `npm run build:ui` and `npm run verify` | Pass (180 tests, 1 todo) |
+| 2026-12-07 | Phase 3 `forge deploy -e development` | Pass after 3 fixes. (1) The CLI had lost its login, so the user ran `forge login` again. (2) "TypeScript emitted no output": a test imported `package.json`, so tsc counted it as an input and skipped all emit; the test now reads it with `fs`. (3) Duplicate module key `dev-seed`, and a dynamic web trigger that cost Runs on Atlassian eligibility; renamed the function and made the trigger static. Major version acknowledged for the new scopes |
+| 2026-12-07 | Panel blank in Jira (iframe height 0) | Fixed. (1) Custom UI CSP blocked Atlaskit's runtime styles: added `permissions.content.styles: unsafe-inline`. (2) React error #130 in `IconRenderer`: Atlaskit core icons are CommonJS only and the bundle passed the module object instead of the component. All icons now come through `ui/panel/src/icons.ts`, which unwraps `default`. An `ErrorBoundary` now shows render errors instead of a blank panel |
+| 2026-12-07 | T044: seed, then Run check on CLSD-6 (LEGAL-12) | Pass: Needs attention (2). Signed quote (owed by Requester), finance approval (120,000 above 50,000, owed by Approver). Placeholders and party-name N/A until Phase 7 |
+| 2026-12-07 | T044: CLSD-7 (LEGAL-13) | Pass: Ready |
+| 2026-12-07 | T044: CLSD-8 (LEGAL-14) | Pass: Needs attention (2). Reviewer (owed by Preparer), deadline 2026-12-06 passed (owed by Requester) |
+| 2026-12-07 | T044: CLSD-4 (no definition) | Pass: "No definition of ready" warning |
+| 2026-12-07 | T044: issue property and JQL | Pass: `scrutineer.readiness` written as the app; `issue.property[scrutineer.readiness].state = "attention"` returns CLSD-6 and CLSD-8. No user consent prompt was needed for `asUser` calls |

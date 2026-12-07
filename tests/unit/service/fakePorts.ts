@@ -1,0 +1,72 @@
+import { vi } from 'vitest';
+import type { IssueData } from '../../../src/adapters/jira';
+import { createStore, type KeyValueStore } from '../../../src/adapters/store';
+import type { ApprovalInfo, DefinitionOfReady, Settings } from '../../../src/engine/types';
+import type { Ports } from '../../../src/service/ports';
+
+export function memoryKv(): KeyValueStore & { data: Map<string, unknown> } {
+  const data = new Map<string, unknown>();
+  return {
+    data,
+    get: async <T>(key: string) => structuredClone(data.get(key)) as T | undefined,
+    set: async <T>(key: string, value: T) => void data.set(key, structuredClone(value)),
+    delete: async (key: string) => void data.delete(key),
+  };
+}
+
+export const SETTINGS: Settings = {
+  projectKey: 'CLSD',
+  serviceDeskId: '10',
+  readyStatusId: '10050',
+  privacyMode: false,
+  timeZone: 'Asia/Shanghai',
+  placeholderPatterns: [],
+  updatedAt: '2026-12-08T09:00:00+08:00',
+  updatedBy: 'admin',
+};
+
+export const ISSUE: IssueData = {
+  id: '10012',
+  key: 'CLSD-12',
+  projectKey: 'CLSD',
+  statusId: '10001',
+  assigneeAccountId: null,
+  attachments: [],
+  fields: {},
+};
+
+export interface FakeOptions {
+  settings?: Settings | null;
+  requestTypeId?: string | null;
+  definition?: DefinitionOfReady;
+  issue?: Partial<IssueData>;
+  approvals?: ApprovalInfo[] | null;
+  /** Successive values returned by now(). The last one repeats. */
+  times?: string[];
+}
+
+export async function fakePorts(options: FakeOptions = {}) {
+  const kv = memoryKv();
+  const store = createStore(kv);
+  if (options.settings !== null) await store.saveSettings(options.settings ?? SETTINGS);
+  if (options.definition) await store.saveDefinition(options.definition);
+
+  const times = [...(options.times ?? ['2026-12-10T02:00:00.000Z'])];
+  const ports = {
+    store,
+    getRequest: vi.fn(async () => ({
+      requestTypeId: options.requestTypeId === undefined ? '25' : options.requestTypeId,
+    })),
+    getIssue: vi.fn(async (_id: string, extraFields: readonly string[]) => {
+      const issue = { ...ISSUE, ...options.issue };
+      const fields = Object.fromEntries(
+        Object.entries(issue.fields).filter(([k]) => extraFields.includes(k)),
+      );
+      return { ...issue, fields };
+    }),
+    getApprovals: vi.fn(async () => (options.approvals === undefined ? [] : options.approvals)),
+    setIssueProperty: vi.fn(async () => {}),
+    now: vi.fn(() => new Date(times.length > 1 ? (times.shift() as string) : (times[0] as string))),
+  } satisfies Ports;
+  return { ports, kv, store };
+}

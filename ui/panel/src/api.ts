@@ -2,8 +2,7 @@ import { invoke } from '@forge/bridge';
 
 /** Resolver response envelope (contracts/resolvers.md). */
 export type Envelope<T> =
-  | { ok: true; data: T }
-  | { ok: false; error: { code: string; message: string } };
+  { ok: true; data: T } | { ok: false; error: { code: string; message: string } };
 
 type InvokePayload = Parameters<typeof invoke>[1];
 

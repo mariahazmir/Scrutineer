@@ -1,0 +1,105 @@
+/**
+ * THE shared entry point (plan.md Key Design Decision 1): snapshot → evaluate → persist?
+ * Panel and trigger persist; Rovo and MCP do not (research R6).
+ */
+import type { As } from '../adapters/jira';
+import { evaluate } from '../engine/evaluate';
+import type { ReadinessResult, ReadinessSummary, Settings, Trigger } from '../engine/types';
+import { HISTORY_MAX } from '../engine/types';
+import { AppError } from '../errors';
+import { ENGINE_VERSION } from '../version';
+import { defaultPorts, type Ports } from './ports';
+import { buildSnapshot } from './snapshot';
+
+export const READINESS_PROPERTY = 'scrutineer.readiness';
+
+export const NOT_CONFIGURED_MESSAGE =
+  'Scrutineer is not set up yet. Ask a Jira administrator to configure it.';
+
+export interface RunCheckArgs {
+  issueId: string;
+  trigger: Trigger;
+  /** accountId of the person who ran it (manual and agent runs). */
+  runBy?: string;
+  as: As;
+  persist: boolean;
+}
+
+export interface RunCheckOutcome {
+  result: ReadinessResult;
+  /** False when persist was off, or a newer run was already stored. */
+  saved: boolean;
+}
+
+export async function runCheck(
+  args: RunCheckArgs,
+  ports: Ports = defaultPorts(),
+): Promise<RunCheckOutcome> {
+  const settings = await ports.store.getSettings();
+  if (!settings) throw new AppError('NOT_CONFIGURED', NOT_CONFIGURED_MESSAGE);
+
+  // runAt is when the run *started*; it decides which overlapping run wins.
+  const started = ports.now();
+  const { snapshot, definition } = await buildSnapshot(
+    args.issueId,
+    settings,
+    args.as,
+    ports,
+    started,
+  );
+  const overrides = definition
+    ? await ports.store.listOverrides(
+        snapshot.issueId,
+        definition.checks.map((c) => c.id),
+      )
+    : [];
+
+  const output = evaluate({ snapshot, definition, settings: engineSettings(settings), overrides });
+  const result: ReadinessResult = {
+    ...output,
+    runAt: started.toISOString(),
+    trigger: args.trigger,
+    ...(args.runBy ? { runBy: args.runBy } : {}),
+    engineVersion: ENGINE_VERSION,
+  };
+
+  if (!args.persist) return { result, saved: false };
+  const saved = await persistResult(result, ports);
+  return { result, saved };
+}
+
+function engineSettings(settings: Settings) {
+  return { privacyMode: settings.privacyMode, placeholderPatterns: settings.placeholderPatterns };
+}
+
+const time = (iso: string) => Date.parse(iso);
+
+/**
+ * Save a run (data-model.md ReadinessResult.runAt and ResultHistory):
+ * - `result:` is replaced only when the stored run started earlier, so an overlapping older
+ *   run never overwrites a newer one.
+ * - Every run goes into `history:`, newest first, at most HISTORY_MAX.
+ * - The JQL summary property follows the stored (winning) result.
+ */
+export async function persistResult(result: ReadinessResult, ports: Ports): Promise<boolean> {
+  const { store } = ports;
+  const stored = await store.getResult(result.issueId);
+  const wins = !stored || time(stored.runAt) < time(result.runAt);
+  if (wins) await store.putResult(result);
+
+  const history = [result, ...(await store.getHistory(result.issueId))]
+    .sort((a, b) => time(b.runAt) - time(a.runAt))
+    .slice(0, HISTORY_MAX);
+  await store.putHistory(result.issueId, history);
+
+  if (wins && result.overall !== 'not-a-request') {
+    const summary: ReadinessSummary = {
+      state: result.overall,
+      flags: result.flagCount,
+      checkedAt: result.runAt,
+    };
+    // As the app: preparers may lack edit permission, and the property is Scrutineer's own.
+    await ports.setIssueProperty(result.issueId, READINESS_PROPERTY, summary, 'app');
+  }
+  return wins;
+}

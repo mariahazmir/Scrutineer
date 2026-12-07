@@ -1,5 +1,4 @@
 # Scrutineer – Forge app manifest.
-# `app.id` is added by `forge register` (needs a Developer Space; see docs/DEV.md).
 # Modules are added story by story, following build/specs/001-scrutineering-check/tasks.md.
 modules:
   jira:issuePanel:
@@ -9,9 +8,43 @@ modules:
         function: panel-resolver
       title: Scrutineer
       icon: resource:panel;icon.svg
+  # JQL search on the stored result (FR-023, research R3):
+  #   scrutineerState = "attention", scrutineerFlags > 0, scrutineerCheckedAt >= -7d
+  jira:entityProperty:
+    - key: scrutineer-readiness
+      entityType: issue
+      propertyKey: scrutineer.readiness
+      values:
+        - path: state
+          type: string
+          searchAlias: scrutineerState
+        - path: flags
+          type: number
+          searchAlias: scrutineerFlags
+        - path: checkedAt
+          type: date
+          searchAlias: scrutineerCheckedAt
+  # TEMPORARY (T038): dev-only seed. Remove with src/dev/seed.ts in T063.
+  webtrigger:
+    - key: dev-seed
+      function: dev-seed-fn
+      # static, not dynamic: dynamic web triggers lose Runs on Atlassian eligibility.
+      response:
+        type: static
+        outputs:
+          - key: seeded
+            statusCode: 200
+            contentType: text/plain
+            body: Settings and the 3 dev definitions were saved.
+          - key: use-post
+            statusCode: 405
+            contentType: text/plain
+            body: Use POST.
   function:
     - key: panel-resolver
       handler: index.panelHandler
+    - key: dev-seed-fn
+      handler: index.seedHandler
 resources:
   - key: panel
     path: ui/panel/dist
@@ -24,3 +57,10 @@ app:
 permissions:
   scopes:
     - read:jira-work
+    - write:jira-work
+    - read:servicedesk-request
+    - storage:app
+  # Atlaskit injects its component styles at runtime; Custom UI's CSP blocks that without this.
+  content:
+    styles:
+      - unsafe-inline

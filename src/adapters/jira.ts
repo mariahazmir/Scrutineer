@@ -4,7 +4,8 @@
  * `as: "user"` calls Jira with the current user's permissions, so Jira enforces visibility
  * (research R7). `as: "app"` is for triggers, which touch only the issue in the event.
  */
-import api, { type Route } from '@forge/api';
+import api, { route, type Route } from '@forge/api';
+import type { AttachmentMeta } from '../engine/types';
 import { AppError, type ErrorCode } from '../errors';
 
 export type As = 'user' | 'app';
@@ -63,4 +64,91 @@ export async function requestJira<T>(as: As, path: Route, init: JiraRequestInit 
   if (response.status === 204) return undefined as T;
   const text = await response.text();
   return (text === '' ? undefined : JSON.parse(text)) as T;
+}
+
+// ---------------------------------------------------------------------------
+// Issue reads and writes (T035)
+// ---------------------------------------------------------------------------
+
+/** The issue fields every run needs, whatever the definition. */
+export const BASE_FIELDS = ['project', 'status', 'assignee', 'attachment'] as const;
+
+export interface IssueData {
+  id: string;
+  key: string;
+  projectKey: string;
+  statusId: string;
+  assigneeAccountId: string | null;
+  /** Attachment metadata only; content is never fetched here. */
+  attachments: AttachmentMeta[];
+  /** The requested extra fields, keyed by field ID (missing fields are left out). */
+  fields: Record<string, unknown>;
+}
+
+interface RawAttachment {
+  id: string | number;
+  filename?: string;
+  mimeType?: string;
+  size?: number;
+  created?: string;
+}
+
+interface RawIssue {
+  id: string;
+  key: string;
+  fields: Record<string, unknown> & {
+    project?: { key?: string };
+    status?: { id?: string };
+    assignee?: { accountId?: string } | null;
+    attachment?: RawAttachment[];
+  };
+}
+
+/** Map Jira's `attachment` field to metadata (listAttachments in tasks.md T035). */
+export function toAttachmentMeta(raw: RawAttachment[] | undefined): AttachmentMeta[] {
+  return (raw ?? []).map((a) => ({
+    id: String(a.id),
+    filename: a.filename ?? '',
+    mimeType: a.mimeType ?? '',
+    size: a.size ?? 0,
+    created: a.created ?? '',
+  }));
+}
+
+/** Read an issue with the base fields plus `extraFields` (only those a definition uses). */
+export async function getIssue(
+  issueIdOrKey: string,
+  extraFields: readonly string[],
+  as: As,
+): Promise<IssueData> {
+  const extra = extraFields.filter((f) => !(BASE_FIELDS as readonly string[]).includes(f));
+  const fieldList = [...BASE_FIELDS, ...extra].join(',');
+  const issue = await requestJira<RawIssue>(
+    as,
+    route`/rest/api/3/issue/${issueIdOrKey}?fields=${fieldList}`,
+  );
+  const fields: Record<string, unknown> = {};
+  for (const f of extra) if (f in issue.fields) fields[f] = issue.fields[f];
+  return {
+    id: String(issue.id),
+    key: issue.key,
+    projectKey: issue.fields.project?.key ?? '',
+    statusId: issue.fields.status?.id ?? '',
+    assigneeAccountId: issue.fields.assignee?.accountId ?? null,
+    attachments: toAttachmentMeta(issue.fields.attachment),
+    fields,
+  };
+}
+
+/** Write an issue property (used for the JQL-searchable `scrutineer.readiness`, R3). */
+export async function setIssueProperty(
+  issueIdOrKey: string,
+  propertyKey: string,
+  value: unknown,
+  as: As,
+): Promise<void> {
+  await requestJira<void>(as, route`/rest/api/3/issue/${issueIdOrKey}/properties/${propertyKey}`, {
+    method: 'PUT',
+    body: value,
+  });
 }

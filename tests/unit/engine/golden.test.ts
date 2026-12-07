@@ -1,0 +1,71 @@
+/**
+ * Golden results (contracts/engine.md "Golden fixtures", SC-004) using the real registry.
+ * The 3-flag LEGAL-12 result needs the placeholder scan (US6, T077).
+ */
+import { describe, expect, it } from 'vitest';
+import { evaluate } from '../../../src/engine/evaluate';
+import type { EvaluateOutput, IssueSnapshot, PresetId } from '../../../src/engine/types';
+import { DEFAULT_PLACEHOLDER_PATTERNS } from '../../../src/engine/types';
+import { golden, presetDefinition } from './fixtures';
+
+function run(snapshot: IssueSnapshot, presetId: PresetId): EvaluateOutput {
+  return evaluate({
+    snapshot,
+    definition: presetDefinition(presetId, snapshot.requestTypeId ?? ''),
+    settings: { privacyMode: false, placeholderPatterns: [...DEFAULT_PLACEHOLDER_PATTERNS] },
+    overrides: [],
+  });
+}
+
+const flagged = (result: EvaluateOutput) =>
+  result.outcomes.filter((o) => o.outcome === 'flag').map((o) => o.checkId);
+
+function expectWellFormed(result: EvaluateOutput) {
+  for (const outcome of result.outcomes) {
+    expect(outcome.reason.trim(), `${outcome.checkId} reason`).not.toBe('');
+    if (outcome.outcome === 'flag') {
+      expect(outcome.owedBy, `${outcome.checkId} owedBy`).not.toBeNull();
+      expect(outcome.fixHint?.trim(), `${outcome.checkId} fixHint`).toBeTruthy();
+    }
+  }
+}
+
+describe('golden fixtures', () => {
+  it('LEGAL-13 (NDA, complete) is ready with no flags', () => {
+    const result = run(golden.legal13(), 'nda');
+    expect(result.overall).toBe('ready');
+    expect(result.flagCount).toBe(0);
+    expectWellFormed(result);
+  });
+
+  it('LEGAL-14 (employment, due yesterday, no assignee) needs attention: deadline and reviewer', () => {
+    const result = run(golden.legal14(), 'employment');
+    expect(result.overall).toBe('attention');
+    expect(result.flagCount).toBe(2);
+    expect(flagged(result)).toEqual(['reviewer', 'deadline']);
+    expectWellFormed(result);
+  });
+
+  it('LEGAL-12 (vendor) flags the signed quote and the finance approval', () => {
+    const result = run(golden.legal12(), 'vendor');
+    expect(result.overall).toBe('attention');
+    expect(flagged(result)).toEqual(expect.arrayContaining(['signed-quote', 'finance-approval']));
+    const byId = Object.fromEntries(result.outcomes.map((o) => [o.checkId, o]));
+    expect(byId['signed-quote']).toMatchObject({ owedBy: 'Requester' });
+    expect(byId['finance-approval']).toMatchObject({ owedBy: 'Approver' });
+    expectWellFormed(result);
+  });
+
+  it.todo(
+    'LEGAL-12 is attention with flagCount 3: signed-quote, finance-approval, placeholders (T077)',
+  );
+
+  it.each([
+    ['LEGAL-12', () => golden.legal12(), 'vendor'],
+    ['LEGAL-13', () => golden.legal13(), 'nda'],
+    ['LEGAL-14', () => golden.legal14(), 'employment'],
+  ] as const)('%s gives identical results on 10 runs (SC-002)', (_name, snapshot, presetId) => {
+    const runs = Array.from({ length: 10 }, () => run(snapshot(), presetId));
+    for (const r of runs) expect(r).toStrictEqual(runs[0]);
+  });
+});

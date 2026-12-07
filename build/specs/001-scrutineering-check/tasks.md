@@ -93,32 +93,32 @@ from the 15-day build plan. **Feature freeze: 2026-12-18** (Constitution VII).
 
 ### Tests for User Story 1 (write first, must fail) ⚠️
 
-- [ ] T022 [P] [US1] requiredAttachment tests (case-insensitive keyword match, several keywords, no match) in tests/unit/engine/requiredAttachment.test.ts
-- [ ] T023 [P] [US1] requiredField tests (null, "", [], filled) in tests/unit/engine/requiredField.test.ts
-- [ ] T024 [P] [US1] approvalRecorded tests: source jsm/field, condition always/valueAbove, value ≤ threshold → na, value missing → flag, `approvals: null` → "Could not verify" flag. File: tests/unit/engine/approvalRecorded.test.ts
-- [ ] T025 [P] [US1] reviewerAssigned tests (assignee only, reviewer field only, neither) in tests/unit/engine/reviewerAssigned.test.ts
-- [ ] T026 [P] [US1] deadline tests (today → pass, yesterday → flag, missing → flag, custom dueFieldId) in tests/unit/engine/deadline.test.ts
-- [ ] T027 [US1] Golden tests in tests/unit/engine/golden.test.ts: LEGAL-13 → ready/0, LEGAL-14 → attention/2 (`deadline`, `reviewer`), LEGAL-12 → `signed-quote` and `finance-approval` flagged. Mark the 3-flag LEGAL-12 assertion `it.todo` until T077. Assert that every outcome satisfies data-model.md CheckOutcome.reason (always non-empty) and every flag satisfies data-model.md CheckOutcome.owedBy and CheckOutcome.fixHint (required when outcome = flag) (SC-003)
-- [ ] T028 [P] [US1] runCheck persistence tests with the store mocked, in tests/unit/service/runCheck.test.ts: history is capped and ordered per data-model.md ResultHistory (max 10, newest `runAt` first); an overlapping run with an earlier data-model.md ReadinessResult.runAt never overwrites a newer `result:` but is still added to history; `persist:false` writes nothing
+- [x] T022 [P] [US1] requiredAttachment tests (case-insensitive keyword match, several keywords, no match) in tests/unit/engine/requiredAttachment.test.ts
+- [x] T023 [P] [US1] requiredField tests (null, "", [], filled) in tests/unit/engine/requiredField.test.ts
+- [x] T024 [P] [US1] approvalRecorded tests: source jsm/field, condition always/valueAbove, value ≤ threshold → na, value missing → flag, `approvals: null` → "Could not verify" flag. File: tests/unit/engine/approvalRecorded.test.ts
+- [x] T025 [P] [US1] reviewerAssigned tests (assignee only, reviewer field only, neither) in tests/unit/engine/reviewerAssigned.test.ts
+- [x] T026 [P] [US1] deadline tests (today → pass, yesterday → flag, missing → flag, custom dueFieldId) in tests/unit/engine/deadline.test.ts
+- [x] T027 [US1] Golden tests in tests/unit/engine/golden.test.ts: LEGAL-13 → ready/0, LEGAL-14 → attention/2 (`deadline`, `reviewer`), LEGAL-12 → `signed-quote` and `finance-approval` flagged. Mark the 3-flag LEGAL-12 assertion `it.todo` until T077. Assert that every outcome satisfies data-model.md CheckOutcome.reason (always non-empty) and every flag satisfies data-model.md CheckOutcome.owedBy and CheckOutcome.fixHint (required when outcome = flag) (SC-003)
+- [x] T028 [P] [US1] runCheck persistence tests with the store mocked, in tests/unit/service/runCheck.test.ts: history is capped and ordered per data-model.md ResultHistory (max 10, newest `runAt` first); an overlapping run with an earlier data-model.md ReadinessResult.runAt never overwrites a newer `result:` but is still added to history; `persist:false` writes nothing
 
 ### Implementation for User Story 1
 
-- [ ] T029 [P] [US1] Implement src/engine/checks/requiredAttachment.ts per the contracts/engine.md rules, using data-model.md CheckConfig.params (requiredAttachment.keywords)
-- [ ] T030 [P] [US1] Implement src/engine/checks/requiredField.ts (params.fieldId and fieldName per data-model.md)
-- [ ] T031 [P] [US1] Implement src/engine/checks/approvalRecorded.ts (params per data-model.md: source, condition, threshold)
-- [ ] T032 [P] [US1] Implement src/engine/checks/reviewerAssigned.ts
-- [ ] T033 [P] [US1] Implement src/engine/checks/deadline.ts, comparing against IssueSnapshot.today (data-model.md) and never the clock
-- [ ] T034 [US1] Register the five checks in src/engine/checks/index.ts. T022–T027 pass, except the `it.todo`
-- [ ] T035 [US1] Add Jira adapter calls in src/adapters/jira.ts: `getIssue(fields[])`, `listAttachments` (metadata only) and `setIssueProperty('scrutineer.readiness')`. Add JSM `getApprovals` in src/adapters/jsm.ts with the field fallback (research R4)
-- [ ] T036 [US1] Implement `buildSnapshot` in src/service/snapshot.ts: parallel fetches, only the fields referenced by the definition, `today` computed in data-model.md Settings.timeZone, and IssueSnapshot.dataRead filled (data-model.md)
-- [ ] T037 [US1] Implement `runCheck(issueRef, trigger, actor, {persist})` in src/service/runCheck.ts. When `persist` is true, save `result:` only if the stored result's data-model.md ReadinessResult.runAt is earlier (the overlapping-run rule), insert into `history:` (capped and ordered per data-model.md ResultHistory) and write the ReadinessSummary issue property. T028 passes. Add the `jira:entityProperty` module with aliases `scrutineerState`, `scrutineerFlags` and `scrutineerCheckedAt` in manifest.yml (research R3)
-- [ ] T038 [US1] Add a **temporary** dev-only web trigger that saves Settings and applies the presets with a hard-coded field map from DEV.md. Files: src/dev/seed.ts, registered in manifest.yml. It is removed in T063
-- [ ] T039 [US1] Implement the panel resolvers `getPanelState`, `runCheck` and `getHistory` per contracts/resolvers.md in src/resolvers/panel.ts, and export the handler from src/index.ts
-- [ ] T040 [P] [US1] Build the ResultHeader component (Ready shown green with a check icon, Needs attention shown amber with a warning icon and count, never colour alone) in ui/panel/src/components/ResultHeader.tsx
-- [ ] T041 [P] [US1] Build the CheckList component (outcome icon, title, reason, owed-by lozenge, fix hint, evidence) in ui/panel/src/components/CheckList.tsx
-- [ ] T042 [P] [US1] Build the collapsible DefinitionSection (all rules, disabled ones greyed out) in ui/panel/src/components/DefinitionSection.tsx
-- [ ] T043 [US1] Wire ui/panel/src/App.tsx: load state, Run button with loading state and double-click guard, last-run time and trigger, and the empty states for not-configured, not-a-request and no-definition
-- [ ] T044 [US1] Deploy, seed with T038, create LEGAL-12/13/14 by hand, and run quickstart V1–V4 and V15. Record the results in docs/DEV.md
+- [x] T029 [P] [US1] Implement src/engine/checks/requiredAttachment.ts per the contracts/engine.md rules, using data-model.md CheckConfig.params (requiredAttachment.keywords)
+- [x] T030 [P] [US1] Implement src/engine/checks/requiredField.ts (params.fieldId and fieldName per data-model.md)
+- [x] T031 [P] [US1] Implement src/engine/checks/approvalRecorded.ts (params per data-model.md: source, condition, threshold)
+- [x] T032 [P] [US1] Implement src/engine/checks/reviewerAssigned.ts
+- [x] T033 [P] [US1] Implement src/engine/checks/deadline.ts, comparing against IssueSnapshot.today (data-model.md) and never the clock
+- [x] T034 [US1] Register the five checks in src/engine/checks/index.ts. T022–T027 pass, except the `it.todo`
+- [x] T035 [US1] Add Jira adapter calls in src/adapters/jira.ts: `getIssue(fields[])`, `listAttachments` (metadata only) and `setIssueProperty('scrutineer.readiness')`. Add JSM `getApprovals` in src/adapters/jsm.ts with the field fallback (research R4)
+- [x] T036 [US1] Implement `buildSnapshot` in src/service/snapshot.ts: parallel fetches, only the fields referenced by the definition, `today` computed in data-model.md Settings.timeZone, and IssueSnapshot.dataRead filled (data-model.md)
+- [x] T037 [US1] Implement `runCheck(issueRef, trigger, actor, {persist})` in src/service/runCheck.ts. When `persist` is true, save `result:` only if the stored result's data-model.md ReadinessResult.runAt is earlier (the overlapping-run rule), insert into `history:` (capped and ordered per data-model.md ResultHistory) and write the ReadinessSummary issue property. T028 passes. Add the `jira:entityProperty` module with aliases `scrutineerState`, `scrutineerFlags` and `scrutineerCheckedAt` in manifest.yml (research R3)
+- [x] T038 [US1] Add a **temporary** dev-only web trigger that saves Settings and applies the presets with a hard-coded field map from DEV.md. Files: src/dev/seed.ts, registered in manifest.yml. It is removed in T063
+- [x] T039 [US1] Implement the panel resolvers `getPanelState`, `runCheck` and `getHistory` per contracts/resolvers.md in src/resolvers/panel.ts, and export the handler from src/index.ts
+- [x] T040 [P] [US1] Build the ResultHeader component (Ready shown green with a check icon, Needs attention shown amber with a warning icon and count, never colour alone) in ui/panel/src/components/ResultHeader.tsx
+- [x] T041 [P] [US1] Build the CheckList component (outcome icon, title, reason, owed-by lozenge, fix hint, evidence) in ui/panel/src/components/CheckList.tsx
+- [x] T042 [P] [US1] Build the collapsible DefinitionSection (all rules, disabled ones greyed out) in ui/panel/src/components/DefinitionSection.tsx
+- [x] T043 [US1] Wire ui/panel/src/App.tsx: load state, Run button with loading state and double-click guard, last-run time and trigger, and the empty states for not-configured, not-a-request and no-definition
+- [x] T044 [US1] Deploy, seed with T038, create LEGAL-12/13/14 by hand, and run quickstart V1–V4 and V15. Record the results in docs/DEV.md
 
 **Checkpoint**: The MVP works. Sam can check any ticket of a configured type and see reasons. Commit and tag `mvp`.
 
