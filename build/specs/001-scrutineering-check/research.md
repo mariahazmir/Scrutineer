@@ -100,6 +100,10 @@ Forge Rovo/MCP modules are still changing.
     manifest small).
   - `api.asUser()` inside actions is **not documented**. Keep the R7 fallback (`asApp` +
     explicit `permissions/check` with the `context` accountId) and test it in T085.
+  - **Tested 2026-12-07 (T088)**: the agent and actions work from Rovo chat opened in Jira.
+    From Confluence's Rovo chat (app installed on Jira only) the actions were never invoked and
+    Rovo answered "I wasn't able to generate a response". Function keys are limited to 23
+    characters. The prompt file sits in its own resource folder (`src/rovo/prompt`).
   - Runtime names: `nodejs26.x`, `nodejs24.x` and `nodejs22.x`. The app uses **`nodejs24.x`**
     (LTS, the one the Rovo hello-world uses).
 

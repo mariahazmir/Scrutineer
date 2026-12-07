@@ -58,7 +58,7 @@ export async function requestJira<T>(as: As, path: Route, init: JiraRequestInit 
   if (!response.ok) {
     const code = statusToErrorCode(response.status);
     if (code === 'UPSTREAM') console.error(`Jira responded ${response.status}`);
-    throw new AppError(code, MESSAGES[code]);
+    throw new AppError(code, MESSAGES[code], undefined, response.status);
   }
 
   if (response.status === 204) return undefined as T;
@@ -223,6 +223,49 @@ export async function hasProjectPermission(
     route`/rest/api/3/mypermissions?projectKey=${projectKey}&permissions=${permission}`,
   );
   return body?.permissions?.[permission]?.havePermission === true;
+}
+
+interface PermissionCheckResponse {
+  projectPermissions?: { permission?: string; issues?: (number | string)[] }[];
+}
+
+/**
+ * Whether a given user can browse an issue, asked as the app (research R7 fallback for Rovo
+ * actions, where calling Jira as the user may not be possible). The accountId must come from
+ * the Forge context, never from LLM-extracted inputs.
+ */
+export async function canBrowseIssue(accountId: string, issueId: string): Promise<boolean> {
+  const body = await requestJira<PermissionCheckResponse>('app', route`/rest/api/3/permissions/check`, {
+    method: 'POST',
+    body: {
+      accountId,
+      projectPermissions: [{ permissions: ['BROWSE_PROJECTS'], issues: [Number(issueId)] }],
+    },
+  });
+  return (body?.projectPermissions ?? []).some(
+    (p) => p.permission === 'BROWSE_PROJECTS' && (p.issues ?? []).map(String).includes(issueId),
+  );
+}
+
+/** Display names by accountId (for "overridden by"). Unknown accounts are left out. */
+export async function getDisplayNames(
+  accountIds: readonly string[],
+  as: As,
+): Promise<Record<string, string>> {
+  const unique = [...new Set(accountIds)].slice(0, 50);
+  if (unique.length === 0) return {};
+  // Forge's route escapes interpolated strings but passes URLSearchParams through as a query.
+  const query = new URLSearchParams(unique.map((id): [string, string] => ['accountId', id]));
+  query.set('maxResults', '50');
+  const body = await requestJira<{ values?: { accountId?: string; displayName?: string }[] }>(
+    as,
+    route`/rest/api/3/user/bulk?${query}`,
+  );
+  const names: Record<string, string> = {};
+  for (const u of body?.values ?? []) {
+    if (u.accountId && u.displayName) names[u.accountId] = u.displayName;
+  }
+  return names;
 }
 
 /** Whether the current user holds a global permission, e.g. ADMINISTER for the admin page. */

@@ -13,6 +13,8 @@ export class AppError extends Error {
     readonly code: ErrorCode,
     message: string,
     readonly details?: ValidationDetail[],
+    /** The HTTP status that caused it, when it came from a product API. */
+    readonly status?: number,
   ) {
     super(message);
     this.name = 'AppError';

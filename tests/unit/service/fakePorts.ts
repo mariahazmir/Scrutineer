@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import type { IssueData, RemoteLink } from '../../../src/adapters/jira';
+import type { As, IssueData, RemoteLink } from '../../../src/adapters/jira';
 import { createStore, type KeyValueStore } from '../../../src/adapters/store';
 import type { ApprovalInfo, DefinitionOfReady, Settings } from '../../../src/engine/types';
 import type { Ports } from '../../../src/service/ports';
@@ -48,6 +48,10 @@ export interface FakeOptions {
   remoteLinks?: RemoteLink[];
   /** Confluence page text lengths by page ID; null means missing or hidden. */
   pages?: Record<string, number | null>;
+  /** Whether the context user can browse the issue, asked as the app. Default true. */
+  canBrowse?: boolean;
+  names?: Record<string, string>;
+  requestTypes?: { id: string; name: string; issueTypeId: string }[];
   /** Successive values returned by now(). The last one repeats. */
   times?: string[];
 }
@@ -61,10 +65,10 @@ export async function fakePorts(options: FakeOptions = {}) {
   const times = [...(options.times ?? ['2026-12-10T02:00:00.000Z'])];
   const ports = {
     store,
-    getRequest: vi.fn(async () => ({
+    getRequest: vi.fn(async (_id: string, _as: As) => ({
       requestTypeId: options.requestTypeId === undefined ? '25' : options.requestTypeId,
     })),
-    getIssue: vi.fn(async (_id: string, extraFields: readonly string[]) => {
+    getIssue: vi.fn(async (_id: string, extraFields: readonly string[], _as: As): Promise<IssueData> => {
       const issue = { ...ISSUE, ...options.issue };
       const fields = Object.fromEntries(
         Object.entries(issue.fields).filter(([k]) => extraFields.includes(k)),
@@ -83,6 +87,9 @@ export async function fakePorts(options: FakeOptions = {}) {
     setIssueProperty: vi.fn(async () => {}),
     hasProjectPermission: vi.fn(async () => options.isAgent ?? true),
     addInternalComment: vi.fn(async () => 'servicedesk' as const),
+    canBrowseIssue: vi.fn(async () => options.canBrowse ?? true),
+    getDisplayNames: vi.fn(async () => options.names ?? {}),
+    listRequestTypes: vi.fn(async (_desk: string, _as: As) => options.requestTypes ?? []),
     now: vi.fn(() => new Date(times.length > 1 ? (times.shift() as string) : (times[0] as string))),
   } satisfies Ports;
   return { ports, kv, store };

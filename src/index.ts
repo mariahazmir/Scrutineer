@@ -1,3 +1,4 @@
 export { handler as panelHandler } from './resolvers/panel';
 export { handler as adminHandler } from './resolvers/admin';
 export { handler as issueUpdatedHandler } from './triggers/onIssueUpdated';
+export { runCheckAction, explainDefinitionAction } from './rovo/handlers';

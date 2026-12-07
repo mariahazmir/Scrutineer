@@ -4,7 +4,9 @@
  */
 import { getPageContentLength } from '../adapters/confluence';
 import {
+  canBrowseIssue,
   downloadAttachment,
+  getDisplayNames,
   getIssue,
   getRemoteLinks,
   getSiteUrl,
@@ -14,7 +16,13 @@ import {
   type IssueData,
   type RemoteLink,
 } from '../adapters/jira';
-import { addInternalComment, getApprovals, getRequest } from '../adapters/jsm';
+import {
+  addInternalComment,
+  getApprovals,
+  getRequest,
+  listRequestTypes,
+  type RequestTypeInfo,
+} from '../adapters/jsm';
 import { createStore, type Store } from '../adapters/store';
 import type { ApprovalInfo } from '../engine/types';
 
@@ -34,6 +42,10 @@ export interface Ports {
   hasProjectPermission(projectKey: string, permission: string): Promise<boolean>;
   /** Agent-only comment after an automatic run with flags (FR-022). */
   addInternalComment(issueId: string, body: string, as: As): Promise<unknown>;
+  /** Asked as the app for a given user: the Rovo fallback when asUser is not possible (R7). */
+  canBrowseIssue(accountId: string, issueId: string): Promise<boolean>;
+  getDisplayNames(accountIds: readonly string[], as: As): Promise<Record<string, string>>;
+  listRequestTypes(serviceDeskId: string, as: As): Promise<RequestTypeInfo[]>;
   /** The only clock in the app. The engine never reads it (Constitution III). */
   now(): Date;
 }
@@ -51,6 +63,9 @@ export function defaultPorts(): Ports {
     setIssueProperty,
     hasProjectPermission,
     addInternalComment,
+    canBrowseIssue,
+    getDisplayNames,
+    listRequestTypes,
     now: () => new Date(),
   };
 }

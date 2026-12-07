@@ -13,13 +13,20 @@ vi.mock('@forge/api', () => ({
   default: { asUser, asApp },
   route: (strings: TemplateStringsArray, ...values: unknown[]) =>
     strings.reduce(
-      (acc, s, i) => acc + s + (i < values.length ? encodeURIComponent(String(values[i])) : ''),
+      (acc, s, i) => {
+        if (i >= values.length) return acc + s;
+        const v = values[i];
+        // Like Forge's route: URLSearchParams pass through as a query, everything else is escaped.
+        return acc + s + (v instanceof URLSearchParams ? v.toString() : encodeURIComponent(String(v)));
+      },
       '',
     ),
 }));
 
 import {
+  canBrowseIssue,
   downloadAttachment,
+  getDisplayNames,
   getRemoteLinks,
   getSiteUrl,
   hasGlobalPermission,
@@ -261,5 +268,47 @@ describe('getSiteUrl', () => {
   it('returns the base URL from serverInfo', async () => {
     requestJiraMock.mockResolvedValue(response(200, '{"baseUrl":"https://s.atlassian.net"}'));
     expect(await getSiteUrl('user')).toBe('https://s.atlassian.net');
+  });
+});
+
+describe('canBrowseIssue', () => {
+  it('asks Jira, as the app, whether that user may browse that issue', async () => {
+    requestJiraMock.mockResolvedValue(
+      response(200, JSON.stringify({ projectPermissions: [{ permission: 'BROWSE_PROJECTS', issues: [66402] }] })),
+    );
+    expect(await canBrowseIssue('acc-me', '66402')).toBe(true);
+    expect(asApp).toHaveBeenCalled();
+    expect(asUser).not.toHaveBeenCalled();
+    const [url, init] = requestJiraMock.mock.calls[0] as [string, { method: string; body: string }];
+    expect(url).toBe('/rest/api/3/permissions/check');
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(init.body)).toEqual({
+      accountId: 'acc-me',
+      projectPermissions: [{ permissions: ['BROWSE_PROJECTS'], issues: [66402] }],
+    });
+  });
+
+  it('is false when the issue is not in the answer', async () => {
+    requestJiraMock.mockResolvedValue(
+      response(200, JSON.stringify({ projectPermissions: [{ permission: 'BROWSE_PROJECTS', issues: [] }] })),
+    );
+    expect(await canBrowseIssue('acc-me', '66402')).toBe(false);
+  });
+});
+
+describe('getDisplayNames', () => {
+  it('looks up each account once in one bulk call', async () => {
+    requestJiraMock.mockResolvedValue(
+      response(200, JSON.stringify({ values: [{ accountId: 'a:1', displayName: 'Dana' }, { accountId: 'b' }] })),
+    );
+    expect(await getDisplayNames(['a:1', 'a:1', 'b'], 'user')).toEqual({ 'a:1': 'Dana' });
+    expect(requestJiraMock.mock.calls[0]?.[0]).toBe(
+      '/rest/api/3/user/bulk?accountId=a%3A1&accountId=b&maxResults=50',
+    );
+  });
+
+  it('makes no call for no accounts', async () => {
+    expect(await getDisplayNames([], 'user')).toEqual({});
+    expect(requestJiraMock).not.toHaveBeenCalled();
   });
 });

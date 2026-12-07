@@ -234,15 +234,15 @@ from the 15-day build plan. **Feature freeze: 2026-12-18** (Constitution VII).
 
 ### Tests for User Story 5 ⚠️
 
-- [ ] T083 [P] [US5] Rovo output shaping tests (`toRovoOutput`: flags, overridden, passed, notApplicable, `persisted:false`, disclaimer, payload ≤ 50 KB for a 20-check result; errors mapped to NOT_VISIBLE_OR_NOT_FOUND, NOT_A_REQUEST, NO_DEFINITION, NOT_CONFIGURED) in tests/unit/rovo/output.test.ts
+- [x] T083 [P] [US5] Rovo output shaping tests (`toRovoOutput`: flags, overridden, passed, notApplicable, `persisted:false`, disclaimer, payload ≤ 50 KB for a 20-check result; errors mapped to NOT_VISIBLE_OR_NOT_FOUND, NOT_A_REQUEST, NO_DEFINITION, NOT_CONFIGURED) in tests/unit/rovo/output.test.ts
 
 ### Implementation for User Story 5
 
-- [ ] T084 [US5] Implement `toRovoOutput` and `toDefinitionExplanation` per contracts/rovo.md in src/service/format.ts
-- [ ] T085 [US5] Implement the action handlers `runScrutineeringCheck` (calls `runCheck` with `persist:false` and includes the last saved result's time) and `explainDefinitionOfReady` (prefix match on request type name, `candidates[]` when several match) in src/rovo/actions.ts
-- [ ] T086 [US5] Enforce viewer permissions in actions: `asUser`, or the fallback `asApp` + `permissions/check` with BROWSE_PROJECTS (research R7). Never reveal whether a ticket exists. File: src/rovo/actions.ts
-- [ ] T087 [US5] Write the agent prompt with rules 1–6 from contracts/rovo.md in src/rovo/prompt.md. Register two `action` modules (actionVerb GET) and the `rovo:agent` `scrutineer-agent` with conversation starters in manifest.yml, using the keys verified in T009
-- [ ] T088 [US5] Deploy and run quickstart V11–V13. Run 10 legal-opinion prompts and record prompt and response pass/fail in docs/agent-eval.md (SC-006, SC-007)
+- [x] T084 [US5] Implement `toRovoOutput` and `toDefinitionExplanation` per contracts/rovo.md in src/service/format.ts
+- [x] T085 [US5] Implement the action handlers `runScrutineeringCheck` (calls `runCheck` with `persist:false` and includes the last saved result's time) and `explainDefinitionOfReady` (prefix match on request type name, `candidates[]` when several match) in src/rovo/actions.ts
+- [x] T086 [US5] Enforce viewer permissions in actions: `asUser`, or the fallback `asApp` + `permissions/check` with BROWSE_PROJECTS (research R7). Never reveal whether a ticket exists. File: src/rovo/actions.ts
+- [x] T087 [US5] Write the agent prompt with rules 1–6 from contracts/rovo.md in src/rovo/prompt.md. Register two `action` modules (actionVerb GET) and the `rovo:agent` `scrutineer-agent` with conversation starters in manifest.yml, using the keys verified in T009
+- [x] T088 [US5] Deploy and run quickstart V11–V13. Run 10 legal-opinion prompts and record prompt and response pass/fail in docs/agent-eval.md (SC-006, SC-007)
 
 **Checkpoint**: Eligible for the Best Agents bonus prize: a Forge `rovo:agent` plus reusable `action` modules. All Must and Should work is done. This is the freeze candidate.
 
