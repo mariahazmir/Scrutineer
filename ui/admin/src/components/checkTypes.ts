@@ -139,12 +139,17 @@ export function newCheck(type: CheckType, existing: CheckConfig[]): CheckConfig 
  * Types the engine runs today (src/engine/checks/index.ts). The rest arrive with the document
  * checks and show N/A ("not available yet") until then.
  */
+/** Must match the engine's checkRegistry (src/engine/checks/index.ts). */
 export const AVAILABLE_TYPES: ReadonlySet<CheckType> = new Set<CheckType>([
   'requiredAttachment',
   'requiredField',
   'approvalRecorded',
   'reviewerAssigned',
   'deadline',
+  'latestVersion',
+  'linkedPage',
+  'placeholderScan',
+  'partyNameMatch',
 ]);
 
 export function typeLabel(type: CheckType): string {

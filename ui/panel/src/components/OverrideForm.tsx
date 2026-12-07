@@ -1,3 +1,4 @@
+import { InlineError } from './InlineError';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import Button from '@atlaskit/button/new';
 import { Box, Inline, Stack, Text, xcss } from '@atlaskit/primitives';
@@ -89,14 +90,15 @@ export function OverrideForm({ checkTitle, onSubmit, onCancel }: Props) {
           placeholder="For example: CFO approved by phone on 11 Dec."
         />
         <Inline spread="space-between" alignBlock="center">
-          <Text
-            id={helpId}
-            size="small"
-            color={error || tooLong ? 'color.text.danger' : 'color.text.subtle'}
-            aria-live="polite"
-          >
-            {error ?? `${length}/${NOTE_MAX} characters`}
-          </Text>
+          <div aria-live="polite">
+            {error || tooLong ? (
+              <InlineError id={helpId}>{error ?? `${length}/${NOTE_MAX} characters`}</InlineError>
+            ) : (
+              <Text id={helpId} size="small" color="color.text.subtle">
+                {`${length}/${NOTE_MAX} characters`}
+              </Text>
+            )}
+          </div>
           <Inline space="space.075">
             <Button appearance="subtle" spacing="compact" onClick={onCancel} isDisabled={saving}>
               Cancel

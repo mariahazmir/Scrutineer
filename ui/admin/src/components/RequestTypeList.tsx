@@ -19,8 +19,10 @@ const sectionStyles = xcss({
   borderColor: 'color.border',
 });
 
+// Every row keeps the same inline padding, so selecting one does not shift its text.
 const rowStyles = xcss({
   paddingBlock: 'space.100',
+  paddingInline: 'space.100',
   borderBlockEndWidth: 'border.width',
   borderBlockEndStyle: 'solid',
   borderBlockEndColor: 'color.border',
@@ -28,7 +30,6 @@ const rowStyles = xcss({
 
 const selectedRowStyles = xcss({
   backgroundColor: 'color.background.selected',
-  paddingInline: 'space.100',
 });
 
 function summary(row: RequestTypeRow): string {
@@ -75,6 +76,7 @@ export function RequestTypeList({ requestTypes, selectedId, onEdit, onPreset }: 
                       </Text>
                     </Inline>
                   </Stack>
+                  {/* Default buttons only: one primary per row would put a wall of blue down the list. */}
                   <Inline space="space.075">
                     <Button
                       spacing="compact"
@@ -85,7 +87,6 @@ export function RequestTypeList({ requestTypes, selectedId, onEdit, onPreset }: 
                     </Button>
                     <Button
                       spacing="compact"
-                      appearance={row.definition ? 'default' : 'primary'}
                       onClick={() => onEdit(row)}
                       aria-label={`${row.definition ? 'Edit' : 'Create'} the definition for ${row.name}`}
                     >

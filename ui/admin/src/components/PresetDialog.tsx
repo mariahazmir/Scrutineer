@@ -13,7 +13,7 @@ import type {
   RequestTypeRow,
 } from '../types';
 import { typeLabel } from './checkTypes';
-import { Choice, FieldPicker } from './fields';
+import { Choice, FieldPicker, SaveMessage } from './fields';
 
 interface Props {
   presets: PresetSummary[];
@@ -201,11 +201,7 @@ export function PresetDialog({
           </Stack>
         )}
 
-        {message && (
-          <Text role="alert" color="color.text.danger">
-            {message}
-          </Text>
-        )}
+        {message && <SaveMessage kind="error" text={message} />}
         <Inline space="space.100">
           <Button
             appearance="primary"

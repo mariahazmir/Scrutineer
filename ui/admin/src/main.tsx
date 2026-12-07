@@ -1,12 +1,13 @@
 import '@atlaskit/css-reset';
+import './fonts.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { view } from '@forge/bridge';
+import { enableTheme } from './theme';
 import App from './App';
 import { ErrorBoundary } from './ErrorBoundary';
 
-// Follow the user's Jira light/dark theme through ADS design tokens.
-void view.theme.enable();
+// Jira's colours (light/dark), plus Atlassian's shape, spacing and type themes.
+void enableTheme();
 
 const root = document.getElementById('root');
 if (root) {

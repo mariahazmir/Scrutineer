@@ -6,7 +6,7 @@ import SectionMessage from '@atlaskit/section-message';
 import Toggle from '@atlaskit/toggle';
 import { call, detailMap, errorOf } from '../api';
 import type { AdminState, Settings, SettingsPayload } from '../types';
-import { Choice, ListInput, LabeledField } from './fields';
+import { Choice, ListInput, LabeledField, SaveMessage } from './fields';
 
 interface Props {
   state: AdminState;
@@ -171,14 +171,7 @@ export function SettingsSection({ state, onSaved }: Props) {
           error={patternError || err('placeholderPatterns')}
           help="One regular expression per line. The placeholder check flags drafts that match any of them."
         />
-        {message && (
-          <Text
-            role={message.kind === 'error' ? 'alert' : 'status'}
-            color={message.kind === 'error' ? 'color.text.danger' : 'color.text.success'}
-          >
-            {message.text}
-          </Text>
-        )}
+        {message && <SaveMessage kind={message.kind} text={message.text} />}
         <Inline space="space.100">
           <Button appearance="primary" onClick={() => void save()} isLoading={saving}>
             Save settings

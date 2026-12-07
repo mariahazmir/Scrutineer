@@ -7,6 +7,7 @@ import CheckCircle from '@atlaskit/icon/core/check-circle';
 import ChevronDown from '@atlaskit/icon/core/chevron-down';
 import ChevronRight from '@atlaskit/icon/core/chevron-right';
 import Minus from '@atlaskit/icon/core/minus';
+import StatusError from '@atlaskit/icon/core/status-error';
 import StatusInformation from '@atlaskit/icon/core/status-information';
 import StatusWarning from '@atlaskit/icon/core/status-warning';
 
@@ -21,5 +22,6 @@ export const CheckCircleIcon = unwrapDefault(CheckCircle);
 export const ChevronDownIcon = unwrapDefault(ChevronDown);
 export const ChevronRightIcon = unwrapDefault(ChevronRight);
 export const MinusIcon = unwrapDefault(Minus);
+export const StatusErrorIcon = unwrapDefault(StatusError);
 export const StatusInformationIcon = unwrapDefault(StatusInformation);
 export const StatusWarningIcon = unwrapDefault(StatusWarning);

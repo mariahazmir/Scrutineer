@@ -1,3 +1,4 @@
+import { InlineError } from './InlineError';
 import { useState } from 'react';
 import Button from '@atlaskit/button/new';
 import { token } from '@atlaskit/tokens';
@@ -174,11 +175,7 @@ function OverrideDetails({
           </Button>
         </Box>
       )}
-      {error && (
-        <Text size="small" color="color.text.danger" aria-live="polite">
-          {error}
-        </Text>
-      )}
+      <div aria-live="polite">{error && <InlineError>{error}</InlineError>}</div>
     </Stack>
   );
 }

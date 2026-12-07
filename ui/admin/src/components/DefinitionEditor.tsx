@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import Button from '@atlaskit/button/new';
+import Button, { IconButton } from '@atlaskit/button/new';
+import { ErrorMessage } from '@atlaskit/form';
 import Heading from '@atlaskit/heading';
 import Lozenge from '@atlaskit/lozenge';
 import { Box, Inline, Stack, Text, xcss } from '@atlaskit/primitives';
@@ -7,6 +8,7 @@ import SectionMessage from '@atlaskit/section-message';
 import Spinner from '@atlaskit/spinner';
 import Toggle from '@atlaskit/toggle';
 import { call, detailMap, errorOf } from '../api';
+import { ArrowDownIcon, ArrowUpIcon } from '../icons';
 import type {
   CheckConfig,
   CheckType,
@@ -17,7 +19,7 @@ import type {
 } from '../types';
 import { CheckParams } from './CheckParams';
 import { newCheck, OWED_BY_OPTIONS, TYPE_HELP, TYPE_LABELS, typeLabel } from './checkTypes';
-import { Choice, TextInput } from './fields';
+import { Choice, TextInput, SaveMessage } from './fields';
 
 interface Props {
   row: RequestTypeRow;
@@ -229,20 +231,20 @@ export function DefinitionEditor({ row, onClose, onSaved }: Props) {
           error={err(null, 'name')}
         />
         {err(null, 'requestTypeId') && (
-          <Text color="color.text.danger">{err(null, 'requestTypeId')}</Text>
+          <ErrorMessage>{err(null, 'requestTypeId')}</ErrorMessage>
         )}
 
         <Heading size="small" as="h3">
           Checks
         </Heading>
-        {err(null, 'checks') && <Text color="color.text.danger">{err(null, 'checks')}</Text>}
+        {err(null, 'checks') && <ErrorMessage>{err(null, 'checks')}</ErrorMessage>}
         {draft.checks.length === 0 && (
           <Text as="p" color="color.text.subtle">
             No checks yet. Add one below, or close this and use a preset.
           </Text>
         )}
 
-        <Stack as="ol" space="space.100">
+        <Stack space="space.100" role="list" aria-label="Checks, in the order they are reported">
           {draft.checks.map((check, index) => {
             const isOpen = open === check.id;
             const isNew = !savedIds.has(check.id);
@@ -250,7 +252,7 @@ export function DefinitionEditor({ row, onClose, onSaved }: Props) {
             const e = (field: string) => err(check.id, field) ?? err(`#${index + 1}`, field);
             return (
               <Box
-                as="li"
+                role="listitem"
                 key={`${index}-${check.type}`}
                 xcss={[checkStyles, invalid ? invalidCheckStyles : undefined]}
               >
@@ -280,24 +282,22 @@ export function DefinitionEditor({ row, onClose, onSaved }: Props) {
                       {invalid && <Lozenge appearance="removed">Needs fixing</Lozenge>}
                     </Inline>
                     <Inline space="space.050">
-                      <Button
+                      <IconButton
+                        icon={ArrowUpIcon}
+                        label={`Move ${check.title || 'this check'} up`}
                         spacing="compact"
                         appearance="subtle"
                         isDisabled={index === 0}
                         onClick={() => move(index, -1)}
-                        aria-label={`Move ${check.title} up`}
-                      >
-                        ↑
-                      </Button>
-                      <Button
+                      />
+                      <IconButton
+                        icon={ArrowDownIcon}
+                        label={`Move ${check.title || 'this check'} down`}
                         spacing="compact"
                         appearance="subtle"
                         isDisabled={index === draft.checks.length - 1}
                         onClick={() => move(index, 1)}
-                        aria-label={`Move ${check.title} down`}
-                      >
-                        ↓
-                      </Button>
+                      />
                       <Button
                         spacing="compact"
                         aria-expanded={isOpen}
@@ -334,7 +334,7 @@ export function DefinitionEditor({ row, onClose, onSaved }: Props) {
                           help="Lower-case letters, digits and dashes. It cannot be changed after saving, because overrides refer to it."
                         />
                       ) : (
-                        e('id') && <Text color="color.text.danger">{e('id')}</Text>
+                        e('id') && <ErrorMessage>{e('id')}</ErrorMessage>
                       )}
                       <TextInput
                         label="Title"
@@ -375,8 +375,8 @@ export function DefinitionEditor({ row, onClose, onSaved }: Props) {
                           updateCheck(index, { params } as Partial<CheckConfig>)
                         }
                       />
-                      {e('type') && <Text color="color.text.danger">{e('type')}</Text>}
-                      {e('enabled') && <Text color="color.text.danger">{e('enabled')}</Text>}
+                      {e('type') && <ErrorMessage>{e('type')}</ErrorMessage>}
+                      {e('enabled') && <ErrorMessage>{e('enabled')}</ErrorMessage>}
                     </Stack>
                   )}
                 </Stack>
@@ -400,14 +400,7 @@ export function DefinitionEditor({ row, onClose, onSaved }: Props) {
           </Button>
         </Inline>
 
-        {message && (
-          <Text
-            role={message.kind === 'error' ? 'alert' : 'status'}
-            color={message.kind === 'error' ? 'color.text.danger' : 'color.text.success'}
-          >
-            {message.text}
-          </Text>
-        )}
+        {message && <SaveMessage kind={message.kind} text={message.text} />}
 
         <Inline spread="space-between" alignBlock="center">
           <Inline space="space.100">

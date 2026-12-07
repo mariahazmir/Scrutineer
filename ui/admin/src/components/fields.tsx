@@ -1,13 +1,19 @@
 /**
- * Small labelled inputs used across the admin page. Each one shows its validation message
- * under the control and links it with aria-describedby, so errors from VALIDATION.details
- * appear next to the field that caused them (FR-056).
+ * Small labelled inputs used across the admin page, built from @atlaskit/form's Label,
+ * RequiredAsterisk, HelperMessage and ErrorMessage so they look like Jira's own settings forms.
+ * Each one shows its validation message under the control and links it with aria-describedby,
+ * so errors from VALIDATION.details appear next to the field that caused them (FR-056).
+ *
+ * Form's `Field` is not used: it keeps its own value and runs its own validation, while these
+ * inputs are controlled and their errors come from the server.
  */
 import { useEffect, useId, useState, type ReactNode } from 'react';
-import { Stack, Text } from '@atlaskit/primitives';
+import { ErrorMessage, HelperMessage, Label, RequiredAsterisk, ValidMessage } from '@atlaskit/form';
+import { Box, Stack } from '@atlaskit/primitives';
 import Select from '@atlaskit/select';
 import Textfield from '@atlaskit/textfield';
 import TextArea from '@atlaskit/textarea';
+import VisuallyHidden from '@atlaskit/visually-hidden';
 import type { FieldOption } from '../types';
 
 interface WrapProps {
@@ -22,27 +28,44 @@ export function LabeledField({ label, help, error, required, children }: WrapPro
   const inputId = useId();
   const helpId = useId();
   const errorId = useId();
-  const describedBy = [help ? helpId : '', error ? errorId : ''].filter(Boolean).join(' ');
+  const describedBy = [error ? errorId : '', help ? helpId : ''].filter(Boolean).join(' ');
   return (
     <Stack space="space.050">
-      <label htmlFor={inputId}>
-        <Text weight="semibold" size="small">
-          {label}
-          {required ? ' (required)' : ''}
-        </Text>
-      </label>
+      <Label htmlFor={inputId}>
+        {label}
+        {required && (
+          <>
+            <RequiredAsterisk />
+            {/* The asterisk is hidden from screen readers. */}
+            <VisuallyHidden> (required)</VisuallyHidden>
+          </>
+        )}
+      </Label>
       {children({ inputId, describedBy: describedBy || undefined })}
-      {help && (
-        <Text id={helpId} size="small" color="color.text.subtle">
-          {help}
-        </Text>
-      )}
+      {/* The ids sit on wrappers: the messages only get ids inside a Form Field. */}
       {error && (
-        <Text id={errorId} size="small" color="color.text.danger">
-          {error}
-        </Text>
+        <Box id={errorId}>
+          <ErrorMessage>{error}</ErrorMessage>
+        </Box>
+      )}
+      {help && (
+        <Box id={helpId}>
+          <HelperMessage>{help}</HelperMessage>
+        </Box>
       )}
     </Stack>
+  );
+}
+
+/**
+ * The result of a save or apply: an icon plus colour (never colour alone), announced to screen
+ * readers as an alert for errors and a status for success.
+ */
+export function SaveMessage({ kind, text }: { kind: 'error' | 'success'; text: string }) {
+  return (
+    <Box role={kind === 'error' ? 'alert' : 'status'}>
+      {kind === 'error' ? <ErrorMessage>{text}</ErrorMessage> : <ValidMessage>{text}</ValidMessage>}
+    </Box>
   );
 }
 
