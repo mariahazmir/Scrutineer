@@ -1,7 +1,9 @@
 # Developer notes
 
-Working notes for building Scrutineer. Specs live outside this repo in
-`../build/specs/001-scrutineering-check/` (spec, plan, tasks).
+Working notes for building Scrutineer. The spec-kit project lives in `build/` (constitution in
+`build/.specify/memory/`). The feature specs are in `build/specs/001-scrutineering-check/`
+(spec, plan, tasks). Run spec-kit commands from inside `build/`, because its scripts find their
+root by looking upward for `.specify/`.
 
 ## Environment (T001)
 

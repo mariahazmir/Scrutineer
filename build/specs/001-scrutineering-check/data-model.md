@@ -1,0 +1,170 @@
+# Data Model: Scrutineering Check
+
+**Feature**: [spec.md](./spec.md) | **Research**: [research.md](./research.md)
+
+All persistent entities live in Forge KVS (R2) unless marked **issue property**. Types are
+TypeScript shapes that will live in `src/engine/types.ts`. They are shown here as the contract
+for the design, not as implementation.
+
+## Enumerations
+
+| Name | Values |
+|---|---|
+| `CheckType` | `requiredAttachment`, `requiredField`, `approvalRecorded`, `reviewerAssigned`, `deadline`, `latestVersion`, `linkedPage`, `placeholderScan`, `partyNameMatch`, `signatureBlock`, `routingHint` |
+| `OwedBy` | `Requester`, `Preparer`, `Approver`, `Reviewer` |
+| `Outcome` | `pass`, `flag`, `na`, `overridden` |
+| `Overall` | `ready`, `attention`, `no-definition`, `not-a-request` |
+| `Trigger` | `manual`, `auto`, `agent` |
+| `DataKind` | `fields`, `attachmentMeta`, `approvals`, `documentText`, `linkedPage` |
+
+## Settings — key `settings`
+
+| Field | Type | Rules |
+|---|---|---|
+| `projectKey` | string | Required before any check runs. The legal service project |
+| `serviceDeskId` | string | Resolved from `projectKey` |
+| `readyStatusId` | string | Required for auto-trigger (FR-053). Must be a status in the project's workflow |
+| `privacyMode` | boolean | Default `false` (FR-055) |
+| `timeZone` | string (IANA) | Default from the admin's browser (R12) |
+| `placeholderPatterns` | string[] | Default `["\\[[A-Z][A-Z0-9 _-]{1,40}\\]", "XX/XX/XXXX", "\\bTBC\\b"]`. Each must compile as a regex |
+| `updatedAt`, `updatedBy` | string | Audit |
+
+## DefinitionOfReady — key `def:{requestTypeId}`
+
+| Field | Type | Rules |
+|---|---|---|
+| `requestTypeId` | string | Must exist in the service desk |
+| `name` | string | Display name, defaults to the request type name |
+| `version` | integer | Starts at 1 and goes up by 1 on every save. Results record it, so "definition changed since last run" can be shown |
+| `checks` | `CheckConfig[]` | Order is the display order. Check IDs are unique within the definition |
+| `presetId` | string? | Set when created from a preset (`nda`, `vendor`, `employment`, `policy`) |
+| `updatedAt`, `updatedBy` | string | Audit |
+
+Index key `defs:index` → `string[]` of requestTypeIds with definitions, so the admin page can
+list them without scanning.
+
+## CheckConfig (embedded in DefinitionOfReady)
+
+| Field | Type | Rules |
+|---|---|---|
+| `id` | string | Stable slug (e.g. `signed-quote`). Unique in the definition. Overrides refer to it |
+| `type` | `CheckType` | |
+| `title` | string | Plain-language name shown in the panel, ≤ 80 chars |
+| `owedBy` | `OwedBy` | Required, except for `routingHint` |
+| `fixHint` | string | Required, ≤ 160 chars (FR-005) |
+| `enabled` | boolean | Disabled checks are not evaluated and are shown greyed out in "Definition of ready" |
+| `params` | object | Depends on the type (below). Validated on save (FR-056) |
+
+**Params by type** (all required unless marked `?`):
+
+| Type | Params |
+|---|---|
+| `requiredAttachment` | `keywords: string[]` (≥ 1, matched case-insensitively against the filename) |
+| `requiredField` | `fieldId: string`, `fieldName: string` |
+| `approvalRecorded` | `source: "jsm" \| "field"`, `nameKeyword?: string`, `fieldId?` (required if source=field), `approvedValues?: string[]`, `condition: "always" \| "valueAbove"`, `valueFieldId?`, `threshold?: number` (required if condition=valueAbove) |
+| `reviewerAssigned` | `reviewerFieldId?: string` (assignee is always accepted) |
+| `deadline` | `dueFieldId?: string` (default `duedate`) |
+| `latestVersion` | `finalKeyword: string` (default `final`), `keywords?: string[]` (which attachments count) |
+| `linkedPage` | `minContentChars: number` (default 200) |
+| `placeholderScan` | `extraPatterns?: string[]` |
+| `partyNameMatch` | `fieldId: string` |
+| `signatureBlock` | `markers: string[]` (default `["signature", "signed by", "executed by"]`) |
+| `routingHint` | `highRisk: boolean`, `valueFieldId?`, `threshold?`, `suggestion: string` |
+
+## IssueSnapshot (in memory only, never stored)
+
+The service layer builds this from Jira, JSM and Confluence, then passes it to the pure engine.
+
+| Field | Type | Notes |
+|---|---|---|
+| `issueId`, `issueKey`, `projectKey` | string | |
+| `requestTypeId` | string \| null | null → overall `not-a-request` |
+| `statusId` | string | |
+| `assigneeAccountId` | string \| null | |
+| `fields` | `Record<fieldId, unknown>` | Only the fields that the definition references |
+| `attachments` | `{ id, filename, mimeType, size, created }[]` | Metadata only |
+| `approvals` | `{ name, finalDecision }[]` \| null | null = source unavailable → "Could not verify" |
+| `linkedPages` | `{ url, found: boolean, contentChars?: number }[]` \| null | |
+| `documents` | `{ attachmentId, filename, paragraphs: string[] }[]` \| null | **null in privacy mode** |
+| `skippedDocuments` | `{ attachmentId, filename, reason }[]` | Unsupported, too large, corrupt |
+| `today` | string (YYYY-MM-DD) | Computed in `settings.timeZone` |
+| `dataRead` | `DataKind[]` | What was actually fetched (FR-021, SC-008) |
+
+## CheckOutcome (embedded in ReadinessResult)
+
+| Field | Type | Rules |
+|---|---|---|
+| `checkId` | string | |
+| `type` | `CheckType` | |
+| `title` | string | Copied from config at run time |
+| `outcome` | `Outcome` | |
+| `reason` | string | Always present, plain language (FR-004) |
+| `owedBy` | `OwedBy` \| null | Required when `outcome ∈ {flag, overridden}` |
+| `fixHint` | string \| null | Required when `outcome = flag` |
+| `evidence` | string? | Short snippet, e.g. `"[VENDOR]" in Draft_v3.docx ¶14`. ≤ 200 chars (room for up to 5 matches plus "+n more"; truncate the last match with "…" if needed). Never full text |
+| `override` | `{ by, at, note }`? | Present when `outcome = overridden` |
+| `info` | boolean | true for `routingHint` (never counted as a flag, FR-020) |
+
+## ReadinessResult — key `result:{issueId}`
+
+| Field | Type | Rules |
+|---|---|---|
+| `issueId`, `issueKey` | string | |
+| `overall` | `Overall` | `ready` ⇔ no outcome = `flag` and a definition exists (FR-006) |
+| `flagCount` | integer | Count of `outcome = flag`. Excludes overridden and info |
+| `outcomes` | `CheckOutcome[]` | In definition order |
+| `runAt` | string (ISO with offset) | When the run **started**. A save to `result:` only replaces a stored result whose `runAt` is earlier, so an overlapping older run never overwrites a newer one |
+| `trigger` | `Trigger` | |
+| `runBy` | string? | accountId for manual or agent runs |
+| `privacyMode` | boolean | |
+| `definitionVersion` | integer \| null | |
+| `dataRead` | `DataKind[]` | |
+| `engineVersion` | string | App version, for reproducibility |
+
+## ResultHistory — key `history:{issueId}`
+
+`ReadinessResult[]`, sorted by `runAt` newest first, **maximum 10** (FR-024). Every saved run is added, including an overlapping run that lost the `result:` race. Adding an entry drops the oldest.
+
+## Override — key `override:{issueId}:{checkId}`
+
+| Field | Type | Rules |
+|---|---|---|
+| `issueId`, `checkId` | string | |
+| `active` | boolean | |
+| `by` | string | accountId. Must hold the SERVICEDESK_AGENT permission (FR-030) |
+| `at` | string | ISO |
+| `note` | string | Required, 1–500 chars (US2 scenario 4) |
+| `removedBy?`, `removedAt?` | string | Set when removed (FR-033) |
+| `log` | `{ action: "set" \| "removed", by, at, note? }[]` | Append-only audit trail |
+
+**How an override applies (engine)**: if a check's raw outcome is `flag` and an active override
+exists, the outcome becomes `overridden`. If the raw outcome is `pass` or `na`, the override is
+ignored for this run but stays stored (US2 scenario 3). If the check has been removed from the
+definition, the override is ignored and left as history.
+
+## ReadinessSummary — **issue property** `scrutineer.readiness`
+
+`{ state: "ready" | "attention" | "no-definition", flags: number, checkedAt: string }`. This is
+written after every saved run and indexed for JQL (R3). It holds no reasons or evidence.
+
+## State transitions
+
+```text
+Overall result of an issue
+  (none) ──run──▶ not-a-request | no-definition | ready | attention
+  attention ──fix data + run──▶ ready
+  attention ──override all flags──▶ ready      (recomputed immediately, saved as a new result)
+  ready ──data changes + run──▶ attention
+  any ──definition edited──▶ (unchanged until next run; panel shows "definition changed")
+
+Override
+  (none) ──set(note)──▶ active ──remove──▶ removed ──set(note)──▶ active
+```
+
+## Validation rules on save (FR-056)
+
+- Every check has a non-empty `title`, `fixHint` and `owedBy` (except `routingHint`).
+- Required params are present for the type (table above). Numbers must be finite and ≥ 0.
+- Regex patterns must compile and be ≤ 200 chars, to avoid slow patterns.
+- No duplicate `id` values within a definition.
+- `readyStatusId` must belong to the selected project's workflow.

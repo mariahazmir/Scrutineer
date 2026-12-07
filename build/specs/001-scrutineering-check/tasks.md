@@ -1,0 +1,361 @@
+---
+
+description: "Task list for the Scrutineering Check (Scrutineer, Codegeist 2026)"
+---
+
+# Tasks: Scrutineering Check
+
+**Input**: Design documents from `build/specs/001-scrutineering-check/`
+
+**Prerequisites**: [plan.md](./plan.md), [spec.md](./spec.md), [research.md](./research.md),
+[data-model.md](./data-model.md), [contracts/](./contracts/), [quickstart.md](./quickstart.md)
+
+**Tests**: Requested. The pure engine is test-first, with golden fixtures LEGAL-12/13/14
+(Constitution "Development Workflow"). UI and platform glue are checked by hand with the
+quickstart scenarios (V1–V15).
+
+**Organization**: Tasks are grouped by user story in spec priority order. Each phase has a date
+from the 15-day build plan. **Feature freeze: 2026-12-18** (Constitution VII).
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: Can run in parallel (different files, no dependencies on incomplete tasks)
+- **[Story]**: The user story the task belongs to (US1–US7)
+- All paths are relative to the repository root (`scrutineer/`). Code lives at the root and the
+  spec-kit docs in `build/`.
+
+## Schedule
+
+| Dates | Phase | Milestone |
+|---|---|---|
+| 7 Dec | 1 Setup | Hello-world panel installed on dev site, Rovo manifest shape verified |
+| 8–9 Dec | 2 Foundational | Types, store, adapters, `evaluate` skeleton, presets, golden fixtures |
+| 9–11 Dec | 3 US1 (P1) 🎯 MVP | C-1..C-5 run from the panel with reasons and owed-by |
+| 11–12 Dec | 4 US2 (P2) | Override with note |
+| 13–14 Dec | 5 US3 (P2) | Admin page, presets, definitions editable |
+| 14 Dec | 6 US4 (P3) | Auto-check on transition, internal comment, JQL |
+| 15 Dec | 7 US6 (P3) | Placeholder scan, party name, privacy mode (needed for the demo) |
+| 16–17 Dec | 8 US5 (P3) | Rovo agent + actions |
+| 17 Dec (only if ahead) | 9 Stretch | Routing hint, signature block, insights, MCP |
+| **18 Dec** | **FREEZE** → 10 Polish | Freeze review, fresh-site install test, setup docs |
+| 19–20 Dec | 10 Polish | Demo video |
+| 21 Dec | 10 Polish | Devpost submission and install link |
+| 22 Dec | Buffer | Submit before 12:00 PST |
+
+---
+
+## Phase 1: Setup (Shared Infrastructure) — 7 Dec
+
+**Purpose**: A working Forge toolchain, project skeleton and one deployed module.
+
+- [x] T001 Run `forge login` and `forge site provision`. Record the site URL, site expiry and the Commercial Legal Service Desk project key in docs/DEV.md
+- [x] T002 Scaffold the Forge app with `forge create` (Jira issue panel, Custom UI template) into the repository root. Keep the generated `app.id` in manifest.yml and rename the panel module key to `readiness-panel`
+- [x] T003 Convert to TypeScript: add tsconfig.json and scripts `build`, `test`, `lint`, `build:ui` in package.json. Add dependencies `@forge/api`, `@forge/resolver`, `@forge/kvs`, `fflate`, and dev dependencies `vitest`, `typescript`
+- [x] T004 [P] Configure Vitest in vitest.config.ts with one smoke test in tests/unit/smoke.test.ts
+- [x] T005 [P] Configure ESLint + Prettier in eslint.config.js and .prettierrc, with a rule that forbids `@forge/*` imports under src/engine/ (Constitution III)
+- [x] T006 [P] Scaffold the panel UI as a separate Vite + React 18 + `@atlaskit/*` app with `base: './'` in ui/panel/ (research R1)
+- [x] T007 [P] Scaffold the admin UI as a separate Vite + React 18 + `@atlaskit/*` app with `base: './'` in ui/admin/ (research R1)
+- [x] T008 Point the `readiness-panel` resource at ui/panel/dist, run `npm run build:ui && forge deploy && forge install --demo-site`, and confirm "Hello" renders on a ticket
+- [x] T009 Generate a throwaway Rovo agent hello-world in the scratchpad (not in the repo). Record the exact manifest keys for `action` and `rovo:agent` (prompt inline vs resource, actionVerb, inputs) in the R6 "VERIFY" note of build/specs/001-scrutineering-check/research.md
+- [x] T010 [P] On the dev site, list the legal project's request types, workflow statuses (is there a "Ready for review"?) and whether approvals are configured. Record the answers to source-spec open questions 1–2 in docs/DEV.md
+
+**Checkpoint**: The hello-world panel is visible on the dev site and the platform unknowns are written down.
+
+---
+
+## Phase 2: Foundational (Blocking Prerequisites) — 8–9 Dec
+
+**Purpose**: The engine core, storage and adapters that every story uses.
+
+**⚠️ CRITICAL**: No user story work begins until this phase is complete.
+
+- [ ] T011 [P] Define every enumeration and entity type in src/engine/types.ts exactly as listed in data-model.md (Enumerations, Settings, DefinitionOfReady, CheckConfig with params by type, IssueSnapshot, CheckOutcome, ReadinessResult, Override)
+- [ ] T012 [P] Write tests for name and field normalisation (lower-case, collapse whitespace, strip `.,;:'"()`, empty-value detection for null/""/[]) in tests/unit/engine/normalise.test.ts
+- [ ] T013 [P] Implement normalisation helpers in src/engine/normalise.ts so T012 passes
+- [ ] T014 Write `evaluate` tests for contracts/engine.md guarantees 1–5 in tests/unit/engine/evaluate.test.ts: determinism, definition order, disabled checks skipped, `not-a-request` and `no-definition` overall results, and `flagCount` computed per data-model.md ReadinessResult.flagCount
+- [ ] T015 Implement `evaluate()` in src/engine/evaluate.ts with a check registry in src/engine/checks/index.ts, so the T014 tests pass using a stub check. Compute ReadinessResult.overall per data-model.md
+- [ ] T016 [P] Implement the KVS store adapter in src/adapters/store.ts with the typed keys from data-model.md: `settings`, `def:{requestTypeId}`, `defs:index`, `result:{issueId}`, `history:{issueId}` and `override:{issueId}:{checkId}`. Keys use issue IDs, never issue keys (research R2)
+- [ ] T017 [P] Implement the Jira request wrapper in src/adapters/jira.ts: an `as: "user" | "app"` selector, plus mapping of 401/403/404/5xx to the error codes in contracts/resolvers.md
+- [ ] T018 [P] Implement JSM adapter calls `getRequest` (returns requestTypeId) and `listRequestTypes(serviceDeskId)` in src/adapters/jsm.ts (research R10)
+- [ ] T019 [P] Implement the resolver response envelope `{ok,data}|{ok:false,error}` and its helpers in src/resolvers/envelope.ts
+- [ ] T020 Define the four presets (nda, vendor, employment, policy) with `$contractValue`, `$counterparty` and `$reviewer` field placeholders in src/engine/presets.ts. Every check sets data-model.md CheckConfig.id, CheckConfig.title, CheckConfig.owedBy and CheckConfig.fixHint
+- [ ] T021 Create golden IssueSnapshot fixtures tests/fixtures/legal-12.json, legal-13.json and legal-14.json with the data in the contracts/engine.md "Golden fixtures" table
+
+**Checkpoint**: `npm test` is green and the engine runs end to end with stub checks.
+
+---
+
+## Phase 3: User Story 1 — Preparer checks readiness on demand (P1) 🎯 MVP — 9–11 Dec
+
+**Goal**: Sam clicks **Run check** and sees Ready or Needs attention (n). Every check shows its outcome, reason, who owes it and a fix hint, and the definition of ready can be expanded.
+
+**Independent Test**: With presets loaded through the dev seed (T038), run the check on LEGAL-13 → Ready. On LEGAL-14 → Needs attention (2). On LEGAL-12 → signed quote and finance approval flags (the third flag arrives in US6). Quickstart V1–V4 and V15.
+
+### Tests for User Story 1 (write first, must fail) ⚠️
+
+- [ ] T022 [P] [US1] requiredAttachment tests (case-insensitive keyword match, several keywords, no match) in tests/unit/engine/requiredAttachment.test.ts
+- [ ] T023 [P] [US1] requiredField tests (null, "", [], filled) in tests/unit/engine/requiredField.test.ts
+- [ ] T024 [P] [US1] approvalRecorded tests: source jsm/field, condition always/valueAbove, value ≤ threshold → na, value missing → flag, `approvals: null` → "Could not verify" flag. File: tests/unit/engine/approvalRecorded.test.ts
+- [ ] T025 [P] [US1] reviewerAssigned tests (assignee only, reviewer field only, neither) in tests/unit/engine/reviewerAssigned.test.ts
+- [ ] T026 [P] [US1] deadline tests (today → pass, yesterday → flag, missing → flag, custom dueFieldId) in tests/unit/engine/deadline.test.ts
+- [ ] T027 [US1] Golden tests in tests/unit/engine/golden.test.ts: LEGAL-13 → ready/0, LEGAL-14 → attention/2 (`deadline`, `reviewer`), LEGAL-12 → `signed-quote` and `finance-approval` flagged. Mark the 3-flag LEGAL-12 assertion `it.todo` until T077. Assert that every outcome satisfies data-model.md CheckOutcome.reason (always non-empty) and every flag satisfies data-model.md CheckOutcome.owedBy and CheckOutcome.fixHint (required when outcome = flag) (SC-003)
+- [ ] T028 [P] [US1] runCheck persistence tests with the store mocked, in tests/unit/service/runCheck.test.ts: history is capped and ordered per data-model.md ResultHistory (max 10, newest `runAt` first); an overlapping run with an earlier data-model.md ReadinessResult.runAt never overwrites a newer `result:` but is still added to history; `persist:false` writes nothing
+
+### Implementation for User Story 1
+
+- [ ] T029 [P] [US1] Implement src/engine/checks/requiredAttachment.ts per the contracts/engine.md rules, using data-model.md CheckConfig.params (requiredAttachment.keywords)
+- [ ] T030 [P] [US1] Implement src/engine/checks/requiredField.ts (params.fieldId and fieldName per data-model.md)
+- [ ] T031 [P] [US1] Implement src/engine/checks/approvalRecorded.ts (params per data-model.md: source, condition, threshold)
+- [ ] T032 [P] [US1] Implement src/engine/checks/reviewerAssigned.ts
+- [ ] T033 [P] [US1] Implement src/engine/checks/deadline.ts, comparing against IssueSnapshot.today (data-model.md) and never the clock
+- [ ] T034 [US1] Register the five checks in src/engine/checks/index.ts. T022–T027 pass, except the `it.todo`
+- [ ] T035 [US1] Add Jira adapter calls in src/adapters/jira.ts: `getIssue(fields[])`, `listAttachments` (metadata only) and `setIssueProperty('scrutineer.readiness')`. Add JSM `getApprovals` in src/adapters/jsm.ts with the field fallback (research R4)
+- [ ] T036 [US1] Implement `buildSnapshot` in src/service/snapshot.ts: parallel fetches, only the fields referenced by the definition, `today` computed in data-model.md Settings.timeZone, and IssueSnapshot.dataRead filled (data-model.md)
+- [ ] T037 [US1] Implement `runCheck(issueRef, trigger, actor, {persist})` in src/service/runCheck.ts. When `persist` is true, save `result:` only if the stored result's data-model.md ReadinessResult.runAt is earlier (the overlapping-run rule), insert into `history:` (capped and ordered per data-model.md ResultHistory) and write the ReadinessSummary issue property. T028 passes. Add the `jira:entityProperty` module with aliases `scrutineerState`, `scrutineerFlags` and `scrutineerCheckedAt` in manifest.yml (research R3)
+- [ ] T038 [US1] Add a **temporary** dev-only web trigger that saves Settings and applies the presets with a hard-coded field map from DEV.md. Files: src/dev/seed.ts, registered in manifest.yml. It is removed in T063
+- [ ] T039 [US1] Implement the panel resolvers `getPanelState`, `runCheck` and `getHistory` per contracts/resolvers.md in src/resolvers/panel.ts, and export the handler from src/index.ts
+- [ ] T040 [P] [US1] Build the ResultHeader component (Ready shown green with a check icon, Needs attention shown amber with a warning icon and count, never colour alone) in ui/panel/src/components/ResultHeader.tsx
+- [ ] T041 [P] [US1] Build the CheckList component (outcome icon, title, reason, owed-by lozenge, fix hint, evidence) in ui/panel/src/components/CheckList.tsx
+- [ ] T042 [P] [US1] Build the collapsible DefinitionSection (all rules, disabled ones greyed out) in ui/panel/src/components/DefinitionSection.tsx
+- [ ] T043 [US1] Wire ui/panel/src/App.tsx: load state, Run button with loading state and double-click guard, last-run time and trigger, and the empty states for not-configured, not-a-request and no-definition
+- [ ] T044 [US1] Deploy, seed with T038, create LEGAL-12/13/14 by hand, and run quickstart V1–V4 and V15. Record the results in docs/DEV.md
+
+**Checkpoint**: The MVP works. Sam can check any ticket of a configured type and see reasons. Commit and tag `mvp`.
+
+---
+
+## Phase 4: User Story 2 — Reviewer overrides a flag with a note (P2) — 11–12 Dec
+
+**Goal**: An agent overrides a flag with a required note. The override is recorded and counts as resolved on re-runs, and it can be removed.
+
+**Independent Test**: On a ticket with one flag, override it → Ready. Re-run → still Overridden. Empty note → refused. Quickstart V5–V6.
+
+### Tests for User Story 2 ⚠️
+
+- [ ] T045 [P] [US2] Override application tests in tests/unit/engine/overrides.test.ts: active override on flag → `overridden` (not counted), override on pass/na → ignored, override for a removed check → ignored, removed override → flag again. Golden case: LEGAL-12 + finance override → flagCount 1 less (contracts/engine.md)
+- [ ] T046 [P] [US2] Override service validation tests (data-model.md Override.note required with its length limit, permission denied → FORBIDDEN, log appended on set/remove) in tests/unit/service/overrides.test.ts, with the store and permission adapters mocked
+
+### Implementation for User Story 2
+
+- [ ] T047 [US2] Apply active overrides in src/engine/evaluate.ts per the data-model.md "How an override applies" rules, filling CheckOutcome.override
+- [ ] T048 [US2] Add `hasProjectPermission(projectKey, "SERVICEDESK_AGENT")` (mypermissions, as user) to src/adapters/jira.ts (research R7)
+- [ ] T049 [US2] Implement `setOverride` and `removeOverride` in src/service/overrides.ts. Reject callers who fail data-model.md Override.by (must hold SERVICEDESK_AGENT, checked with T048) and notes that fail data-model.md Override.note. Write data-model.md Override.active, Override.at, Override.removedBy and Override.removedAt, and append to data-model.md Override.log (append-only)
+- [ ] T050 [US2] Add the `setOverride` and `removeOverride` resolvers (re-run with trigger `manual` afterwards) and set `canOverride` in `getPanelState`, in src/resolvers/panel.ts
+- [ ] T051 [US2] Build the OverrideModal (required note, character counter, keyboard focus trap) and the Overridden row display (who, when, note, Remove) in ui/panel/src/components/OverrideModal.tsx and ui/panel/src/components/CheckList.tsx
+- [ ] T052 [US2] Deploy and run quickstart V5–V6. Record the results in docs/DEV.md
+- [ ] T053 [US2] **12 Dec** user validation (SC-009 and the Impact criterion): show the panel on LEGAL-12 and an override to 2–3 in-house lawyers or paralegals. Ask the three questions in research/avatar-module-2.md "Validate before the demo", check whether each person can say what is missing and who owes it for every flag without help, and record findings and quotable lines (with permission) in build/validation/user-feedback.md. Turn anything that changes scope into a spec amendment, not a silent change
+
+**Checkpoint**: US1 and US2 work together. The demo story can now be recorded with seeded definitions.
+
+---
+
+## Phase 5: User Story 3 — Administrator defines "ready" per request type (P2) — 13–14 Dec
+
+**Goal**: A Jira admin picks the legal project and the ready status, loads presets with a field mapping, and edits definitions without code.
+
+**Independent Test**: On a fresh install, load presets, change the vendor threshold to 150,000, re-run LEGAL-12 → finance approval is N/A. Saving an invalid check is refused. Quickstart V7–V8.
+
+### Tests for User Story 3 ⚠️
+
+- [ ] T054 [P] [US3] Definition and settings validation tests for every rule in data-model.md "Validation rules on save" (CheckConfig.title, CheckConfig.fixHint, CheckConfig.owedBy, CheckConfig.id uniqueness, params by type, Settings.placeholderPatterns regex compile with a length limit) in tests/unit/engine/validate.test.ts
+- [ ] T055 [P] [US3] Preset application tests (fieldMap substitution, unmapped placeholder → validation error, DefinitionOfReady.version starts at 1 per data-model.md) in tests/unit/engine/presets.test.ts
+
+### Implementation for User Story 3
+
+- [ ] T056 [US3] Implement `validateDefinition`, `validateSettings` and `applyPreset` in src/engine/validate.ts and src/engine/presets.ts so T054–T055 pass
+- [ ] T057 [P] [US3] Add adapter calls `listServiceDesks`, `listProjectStatuses(projectKey)`, `listFields()` and `hasGlobalPermission("ADMINISTER")` to src/adapters/jira.ts and src/adapters/jsm.ts
+- [ ] T058 [US3] Implement the admin resolvers `getAdminState`, `saveSettings`, `getDefinition`, `saveDefinition` (rejects a data-model.md DefinitionOfReady.requestTypeId that is not in the service desk, increments data-model.md DefinitionOfReady.version and keeps `defs:index` up to date), `deleteDefinition`, `listPresets` and `applyPreset` per contracts/resolvers.md. `saveSettings` rejects a data-model.md Settings.readyStatusId outside the chosen project's workflow. Every write has an ADMINISTER check. File: src/resolvers/admin.ts
+- [ ] T059 [US3] Register the `jira:adminPage` module `scrutineer-settings` with resource ui/admin/dist in manifest.yml
+- [ ] T060 [P] [US3] Build the SettingsSection in ui/admin/src/components/SettingsSection.tsx: a project picker for data-model.md Settings.projectKey (required before any check runs; the panel shows "not configured" until it is set), a ready-status picker for data-model.md Settings.readyStatusId (limited to the chosen project's statuses), and a time zone that defaults to the browser per data-model.md Settings.timeZone
+- [ ] T061 [P] [US3] Build the RequestTypeList (each type with definition version and check count, or "No definition") in ui/admin/src/components/RequestTypeList.tsx
+- [ ] T062 [US3] Build the DefinitionEditor (add, edit, enable/disable per data-model.md CheckConfig.enabled, reorder and remove checks, a parameter form per CheckType, inline validation errors from `VALIDATION.details`) in ui/admin/src/components/DefinitionEditor.tsx
+- [ ] T063 [US3] Build the PresetDialog (choose preset → request type → map `$` placeholders to fields) in ui/admin/src/components/PresetDialog.tsx. Then **delete** the dev seed (src/dev/seed.ts and its manifest entry from T038)
+- [ ] T064 [US3] Add the "Definition changed since last run" notice (compare ReadinessResult.definitionVersion with DefinitionOfReady.version per data-model.md) in src/resolvers/panel.ts and ui/panel/src/App.tsx
+- [ ] T065 [US3] Reinstall on the dev site, configure through the admin UI only, and run quickstart V7–V8 plus a non-admin access check. Record the results in docs/DEV.md
+
+**Checkpoint**: Nothing is hardcoded. Any team can define "ready" (Constitution VI).
+
+---
+
+## Phase 6: User Story 4 — Automatic check at handoff (P3) — 14 Dec
+
+**Goal**: Moving a ticket into the configured ready status runs the check automatically, stores it as `auto`, posts one internal comment when there are flags, and makes the result searchable with JQL.
+
+**Independent Test**: Transition a flagged ticket into the ready status. Within about 3 minutes the result shows as automatic, an internal comment appears (not visible on the portal), and `scrutineerState = "attention"` finds it. Quickstart V9–V10.
+
+### Tests for User Story 4 ⚠️
+
+- [ ] T066 [P] [US4] Tests for `shouldRun(event, settings)` (status changed to readyStatusId → true; other field changes, a different status or another project → false) in tests/unit/triggers/shouldRun.test.ts
+- [ ] T067 [P] [US4] Tests for the internal comment formatter (matches the contracts/resolvers.md example and ends with the process-only line) in tests/unit/service/format.test.ts
+
+### Implementation for User Story 4
+
+- [ ] T068 [P] [US4] Implement `formatInternalComment(result)` in src/service/format.ts
+- [ ] T069 [P] [US4] Implement `addInternalComment` (servicedeskapi `public:false`, with a Jira-comment `sd.public.comment` fallback per research R11) in src/adapters/jsm.ts
+- [ ] T070 [US4] Implement `shouldRun` and the trigger handler (runs `runCheck(issueId,"auto",null,{persist:true})` as the app, and comments only when `overall = attention`) in src/triggers/onIssueUpdated.ts
+- [ ] T071 [US4] Register the `trigger` module `on-issue-updated` on `avi:jira:updated:issue` with `filter.ignoreSelf: true` in manifest.yml (research R5)
+- [ ] T072 [US4] Deploy and run quickstart V9–V10. Note the observed trigger delay in docs/DEV.md
+
+**Checkpoint**: The check is part of the workflow. The manual run is still the dependable demo path.
+
+---
+
+## Phase 7: User Story 6 — Document checks with privacy mode (P3) — 15 Dec
+
+**Goal**: Find leftover placeholders and party-name mismatches in .docx drafts. Privacy mode reads no document text.
+
+**Independent Test**: LEGAL-12 shows the `[VENDOR]` flag with paragraph evidence, giving Needs attention (3). With privacy mode on, it shows N/A "Privacy mode" with a badge, and `dataRead` has no `documentText`. Quickstart V1 (full) and V14.
+
+### Tests for User Story 6 ⚠️
+
+- [ ] T073 [P] [US6] Create .docx fixtures (`draft-with-vendor-placeholder.docx`, `clean-nda.docx`, `corrupt.docx`) in tests/fixtures/docs/
+- [ ] T074 [P] [US6] Docx extraction tests (paragraph split, text spread across several `<w:t>` runs in one paragraph, corrupt file → typed error) in tests/unit/docx/extract.test.ts
+- [ ] T075 [P] [US6] Document check tests (placeholder default patterns from data-model.md Settings.placeholderPatterns plus extraPatterns, evidence ≤ 5 matches then "+n more" and capped per data-model.md CheckOutcome.evidence, partyNameMatch normalisation, privacy → na with the exact reason in contracts/engine.md guarantee 6) in tests/unit/engine/documentChecks.test.ts
+
+### Implementation for User Story 6
+
+- [ ] T076 [US6] Implement `extractParagraphs(buffer)` with fflate `unzipSync` → `word/document.xml` → `<w:t>` text joined per `</w:p>` in src/docx/extract.ts (research R8)
+- [ ] T077 [US6] Implement src/engine/checks/placeholderScan.ts and src/engine/checks/partyNameMatch.ts and register them. Turn the LEGAL-12 3-flag golden `it.todo` (T027) into a passing test and add the privacy golden case
+- [ ] T078 [US6] Extend `buildSnapshot` in src/service/snapshot.ts: download the ≤ 5 newest .docx files, each ≤ 10 MB, as the caller (`/attachment/content/{id}`); fill `skippedDocuments` with reasons; leave `documents = null` and no `documentText` in `dataRead` when privacy mode is on. Text is never persisted (Constitution IV)
+- [ ] T079 [US6] Add the privacy mode toggle for data-model.md Settings.privacyMode (default off) with its disclosure text (research R9 note: linked-page length is still measured) in ui/admin/src/components/SettingsSection.tsx, and the "Privacy mode on" badge in ui/panel/src/components/ResultHeader.tsx
+- [ ] T080 [P] [US6] (Should) Tests and implementation for latestVersion per contracts/engine.md in tests/unit/engine/latestVersion.test.ts and src/engine/checks/latestVersion.ts
+- [ ] T081 [P] [US6] (Should) Tests and implementation for linkedPage (remote links → Confluence page ID → body length minus template; body thrown away). Files: tests/unit/engine/linkedPage.test.ts, src/engine/checks/linkedPage.ts and src/adapters/confluence.ts
+- [ ] T082 [US6] Add `fflate` to the documented dependencies and confirm the scopes in plan.md with `forge lint`. Deploy and run quickstart V1 (expects 3 flags) and V14. Record the results in docs/DEV.md
+
+**Checkpoint**: The `[VENDOR]` catch works, LEGAL-12 shows Needs attention (3) and the reference results (SC-004) hold.
+
+---
+
+## Phase 8: User Story 5 — Ask the Scrutineer agent in chat (P3) — 16–17 Dec
+
+**Goal**: The Rovo agent answers "Is LEGAL-14 ready?" using the same engine, explains definitions, refuses legal opinions and respects permissions.
+
+**Independent Test**: Agent answers for LEGAL-12/13/14 match the panel. 10 out of 10 legal-opinion prompts are declined. A ticket the user cannot see reveals nothing. Quickstart V11–V13.
+
+### Tests for User Story 5 ⚠️
+
+- [ ] T083 [P] [US5] Rovo output shaping tests (`toRovoOutput`: flags, overridden, passed, notApplicable, `persisted:false`, disclaimer, payload ≤ 50 KB for a 20-check result; errors mapped to NOT_VISIBLE_OR_NOT_FOUND, NOT_A_REQUEST, NO_DEFINITION, NOT_CONFIGURED) in tests/unit/rovo/output.test.ts
+
+### Implementation for User Story 5
+
+- [ ] T084 [US5] Implement `toRovoOutput` and `toDefinitionExplanation` per contracts/rovo.md in src/service/format.ts
+- [ ] T085 [US5] Implement the action handlers `runScrutineeringCheck` (calls `runCheck` with `persist:false` and includes the last saved result's time) and `explainDefinitionOfReady` (prefix match on request type name, `candidates[]` when several match) in src/rovo/actions.ts
+- [ ] T086 [US5] Enforce viewer permissions in actions: `asUser`, or the fallback `asApp` + `permissions/check` with BROWSE_PROJECTS (research R7). Never reveal whether a ticket exists. File: src/rovo/actions.ts
+- [ ] T087 [US5] Write the agent prompt with rules 1–6 from contracts/rovo.md in src/rovo/prompt.md. Register two `action` modules (actionVerb GET) and the `rovo:agent` `scrutineer-agent` with conversation starters in manifest.yml, using the keys verified in T009
+- [ ] T088 [US5] Deploy and run quickstart V11–V13. Run 10 legal-opinion prompts and record prompt and response pass/fail in docs/agent-eval.md (SC-006, SC-007)
+
+**Checkpoint**: Eligible for the Best Agents bonus prize: a Forge `rovo:agent` plus reusable `action` modules. All Must and Should work is done. This is the freeze candidate.
+
+---
+
+## Phase 9: Stretch — only if Phases 3–8 are done before 17 Dec end of day
+
+**Purpose**: Bonus value. Skip all of it rather than work past the freeze (Constitution VII).
+
+- [ ] T089 [P] [US7] Tests and implementation for routingHint (`info: true`, never counted, nothing reassigned) in tests/unit/engine/routingHint.test.ts and src/engine/checks/routingHint.ts
+- [ ] T090 [P] [US6] Tests and implementation for signatureBlock (FR-019) in tests/unit/engine/signatureBlock.test.ts and src/engine/checks/signatureBlock.ts
+- [ ] T091 [US7] Keep 30-day KVS counters by request type and check (never by person, FR-071), updated in src/service/runCheck.ts. Add the `getInsights` resolver in src/resolvers/admin.ts
+- [ ] T092 [US7] Build an Insights tab with counts by request type and check in ui/admin/src/components/InsightsTab.tsx
+- [ ] T093 [US5] Add the `rovo:mcp` module `scrutineer-mcp` with `tools: [run-scrutineering-check]` and the required `app.rovo` metadata in manifest.yml. Write docs/skill.md (research R14). Test it from an MCP client after the site admin turns it on
+
+---
+
+## Phase 10: Polish, Freeze & Submission — 18–22 Dec
+
+**Purpose**: Make sure judges can install it, use it and understand it.
+
+- [ ] T094 **18 Dec freeze review**: check all 7 constitution principles against the built app. Confirm the dev seed from T038 is gone (no src/dev/ folder, no web trigger in manifest.yml, and no hardcoded field IDs found by searching the code). Check that no UI or README copy claims legal accuracy. Record pass/fail with evidence in build/specs/001-scrutineering-check/checklists/freeze-review.md
+- [ ] T095 [P] Write the demo data seeder (creates LEGAL-12/13/14 with fields and fixture attachments via REST) in scripts/seed-demo.ts
+- [ ] T096 [P] Write the judges' setup guide (install link → configure → seed demo data → expected results, under 10 minutes) in docs/SETUP.md, based on build/specs/001-scrutineering-check/quickstart.md
+- [ ] T097 [P] Accessibility pass: keyboard-only walkthrough of the panel, override modal and admin editor; icon plus colour on every status. Record the results in docs/DEV.md
+- [ ] T098 [P] Performance check (SC-001): log `runCheck` timings for LEGAL-12 with 5 attachments in docs/DEV.md and fix anything over 5 s
+- [ ] T099 Run the full quickstart validation V1–V15 and the 10× determinism run (SC-002) on the dev site. Record the results in docs/DEV.md
+- [ ] T100 Fresh-site install test: generate the install link, install on a clean site, follow docs/SETUP.md with a timer (SC-005), and fix any gaps in the docs
+- [ ] T101 [P] Write the public README (problem, how it works, architecture, Forge modules used, privacy, setup link) in README.md
+- [ ] T102 **19–20 Dec**: write the demo video script from the research/mental-models-module-5.md skeleton in build/submission/video-script.md. Record a video under 5 minutes with no copyrighted music and upload it to YouTube as public (SC-010)
+- [ ] T103 **21 Dec**: write the Devpost text (description, how it meets the Forge requirement, Apps for Business Teams category, Best Agents bonus write-up, plus the MCP write-up if T093 is done) in build/submission/devpost.md
+- [ ] T104 **21 Dec** (22 Dec 12:00 PST hard deadline): submit on Devpost with the install link, setup instructions, video link and public repo link
+
+---
+
+## Dependencies & Execution Order
+
+### Phase Dependencies
+
+- **Setup (1)** → **Foundational (2)** → blocks all stories.
+- **US1 (3)** comes first and is the MVP. Every later story uses `runCheck` and the panel.
+- **US2 (4)** needs US1 (panel and evaluate).
+- **US3 (5)** needs Foundational only for the engine parts (T054–T056 could start right after
+  Phase 2). The UI and resolvers come after US1. It replaces the US1 dev seed (T063 deletes
+  T038).
+- **US4 (6)** needs US1 (`runCheck`) and US3 (`readyStatusId` setting).
+- **US6 (7)** needs US1. The privacy toggle UI (T079) needs US3's SettingsSection. It comes
+  before US5 because the demo's `[VENDOR]` moment and SC-004 depend on it.
+- **US5 (8)** needs US1 (`runCheck`). It is independent of US2–US4 and US6. Its LEGAL-12 answer
+  shows 3 flags only after US6.
+- **Stretch (9)** needs everything above. **Polish (10)** starts at the freeze, whatever state
+  the work is in.
+
+### Within Each Story
+
+Tests (red) → engine checks → adapters/service → resolvers → UI → deploy + quickstart validation.
+
+### Parallel Opportunities
+
+- Setup: T004, T005, T006, T007 and T010 together.
+- Foundational: T011, T012/T013, T016, T017, T018 and T019 together.
+- US1: all check tests T022–T026, then all check implementations T029–T033, then UI components
+  T040–T042.
+- US3: T054 and T055, then T057, T060 and T061.
+- US4: T066 and T067, then T068 and T069.
+- US6: T073, T074 and T075 together. T080 and T081 can run alongside T076–T079.
+- Polish: T095, T096, T097, T098 and T101.
+
+---
+
+## Parallel Example: User Story 1
+
+```text
+# Red: write the five check test files together
+T022 requiredAttachment.test.ts | T023 requiredField.test.ts | T024 approvalRecorded.test.ts
+T025 reviewerAssigned.test.ts   | T026 deadline.test.ts
+
+# Green: implement the five checks together
+T029 … T033 in src/engine/checks/
+
+# UI pieces together once the T039 resolvers exist
+T040 ResultHeader.tsx | T041 CheckList.tsx | T042 DefinitionSection.tsx
+```
+
+---
+
+## Implementation Strategy
+
+### MVP First (User Story 1, by 11 Dec)
+
+1. Phases 1–2 (7–9 Dec).
+2. Phase 3 US1. **Stop and validate** with V1–V4. Tag `mvp`. This alone is a demoable product.
+
+### Incremental Delivery
+
+1. + US2 overrides (12 Dec) → the demo story is complete except for the agent.
+2. + US3 admin (14 Dec) → not hardcoded and installable by judges.
+3. + US4 trigger (14 Dec) → part of the workflow.
+4. + US6 docs/privacy (15 Dec) → the memorable `[VENDOR]` moment and the privacy story.
+5. + US5 agent (17 Dec) → bonus prize eligibility.
+6. Stretch only if ahead. **Freeze 18 Dec.**
+
+### If Behind Schedule (cut order)
+
+Cut Stretch (Phase 9) first, then T081 linkedPage, then T080 latestVersion, then T069's
+servicedeskapi path (use the Jira comment fallback only). Never cut US1, US2, US3, US5, the
+placeholder scan (T073–T078) or the Polish tasks T096, T100, T102–T104.
+
+---
+
+## Notes
+
+- [P] = different files, no dependency on incomplete tasks. [USn] traces each task to its spec story.
+- Engine tests must fail before implementation. `npm test` must be green before every `forge deploy`.
+- Commit after each task or logical group. Never commit `.env` or tokens.
+- Each story has a checkpoint. Validate before moving on.

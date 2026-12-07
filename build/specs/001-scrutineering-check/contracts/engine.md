@@ -1,0 +1,61 @@
+# Contract: Check Engine (pure)
+
+Location: `src/engine/`. No imports from `@forge/*`, no I/O, no clock, no randomness
+(Constitution III). Every caller (panel resolver, trigger, Rovo action, MCP tool) goes through
+`runCheck` in the service layer, which calls this one function.
+
+## Entry point
+
+```ts
+evaluate(input: {
+  snapshot: IssueSnapshot;              // data-model.md
+  definition: DefinitionOfReady | null; // null → overall "no-definition"
+  settings: Pick<Settings, "privacyMode" | "placeholderPatterns">;
+  overrides: Override[];                // active and inactive. The engine applies active ones
+}): Omit<ReadinessResult, "runAt" | "trigger" | "runBy" | "engineVersion">
+```
+
+## Guarantees
+
+1. **Deterministic**: the same input always gives the same output, compared field by field.
+2. Outcomes come back in `definition.checks` order. Disabled checks are left out.
+3. Every outcome has a non-empty `reason`. Every `flag` has `owedBy` and `fixHint` (FR-004,
+   FR-005).
+4. `overall`:
+   - `snapshot.requestTypeId === null` → `not-a-request`, with no outcomes
+   - `definition === null` → `no-definition`, with no outcomes
+   - otherwise `attention` if any outcome is `flag`, else `ready`
+5. `flagCount` = number of outcomes with `outcome === "flag"`. Overridden and info outcomes are
+   not counted.
+6. When `snapshot.documents === null` because of privacy mode, document checks return `na` with
+   reason `"Privacy mode is on, so document text was not read."`.
+7. When a data source is `null` for any other reason (unavailable), the dependent check returns
+   `flag` with a reason starting `"Could not verify:"` (spec Edge Cases).
+
+## Per-check rules
+
+| Type | Pass | Flag | N/A |
+|---|---|---|---|
+| requiredAttachment | ≥ 1 attachment filename contains any keyword (case-insensitive) | none match | — |
+| requiredField | field value is non-empty (not null, not `""`, not `[]`) | empty | — |
+| approvalRecorded | approval required and an approved one is recorded | required and none recorded. Also flag when `condition=valueAbove` and the value field is empty ("value missing") | `valueAbove` and value ≤ threshold |
+| reviewerAssigned | assignee or reviewer field set | neither set | — |
+| deadline | due date exists and `dueDate >= today` | missing, or `dueDate < today` | — |
+| latestVersion | newest matching attachment's filename contains `finalKeyword`, and exactly one does | newest isn't final, or 2 or more claim final | no matching attachments |
+| linkedPage | every linked page found and `contentChars >= minContentChars` | any missing or too short | no linked pages |
+| placeholderScan | no pattern matches in any scanned doc | one flag outcome listing every match (≤ 5 in `evidence`, then "+n more") | no .docx attached, or privacy mode |
+| partyNameMatch | the normalised field value appears in the newest doc | not found | field empty, no docx, or privacy mode |
+| signatureBlock | any marker found in the newest doc | none found | no docx, or privacy mode |
+| routingHint | `info: true` outcome with the suggestion when high risk applies | never | otherwise |
+
+Normalisation for name matching: lower-case, collapse whitespace, strip `.,;:'"()`.
+
+## Golden fixtures (acceptance, SC-004)
+
+| Fixture | Definition | Expected |
+|---|---|---|
+| `legal-12.json` vendor, $120k, no "quote" attachment, no approval, draft contains `[VENDOR]` | preset `vendor` | `attention`, flagCount 3: `signed-quote`, `finance-approval`, `placeholders` |
+| `legal-13.json` NDA complete | preset `nda` | `ready`, flagCount 0 |
+| `legal-14.json` employment, due yesterday, no assignee | preset `employment` | `attention`, flagCount 2: `deadline`, `reviewer` |
+| `legal-12` + active override on `finance-approval` | preset `vendor` | `attention`, flagCount 2, finance outcome `overridden` |
+| `legal-12` with `documents: null` (privacy) | preset `vendor` | flagCount 2, `placeholders` outcome `na` |
