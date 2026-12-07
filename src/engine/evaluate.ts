@@ -13,6 +13,7 @@ import type {
   EvaluateInput,
   EvaluateOutput,
   Overall,
+  Override,
 } from './types';
 
 const NOT_AVAILABLE_REASON =
@@ -23,7 +24,7 @@ export function evaluate(
   input: EvaluateInput,
   registry: CheckRegistry = checkRegistry,
 ): EvaluateOutput {
-  const { snapshot, definition, settings } = input;
+  const { snapshot, definition, settings, overrides } = input;
 
   const base = {
     issueId: snapshot.issueId,
@@ -41,14 +42,44 @@ export function evaluate(
   }
 
   const ctx: CheckContext = { snapshot, settings };
+  const active = activeOverrides(overrides, snapshot.issueId);
   const outcomes = definition.checks
     .filter((check) => check.enabled)
-    .map((check) => toOutcome(check, runOne(check, ctx, registry)));
+    .map((check) =>
+      applyOverride(toOutcome(check, runOne(check, ctx, registry)), active.get(check.id)),
+    );
 
   const flagCount = outcomes.filter((o) => o.outcome === 'flag' && !o.info).length;
   const overall: Overall = flagCount > 0 ? 'attention' : 'ready';
 
   return { ...base, overall, flagCount, outcomes };
+}
+
+/**
+ * Active overrides for this issue, by check id. Overrides for checks that are no longer in the
+ * definition simply never get looked up, so they stay as history (data-model.md Override).
+ */
+function activeOverrides(overrides: readonly Override[], issueId: string): Map<string, Override> {
+  const byCheck = new Map<string, Override>();
+  for (const override of overrides) {
+    if (override.active && override.issueId === issueId) byCheck.set(override.checkId, override);
+  }
+  return byCheck;
+}
+
+/**
+ * "How an override applies" (data-model.md): only a raw flag becomes overridden. A pass or N/A
+ * ignores the override for this run, but the override stays stored (US2 scenario 3).
+ */
+function applyOverride(outcome: CheckOutcome, override: Override | undefined): CheckOutcome {
+  if (!override || outcome.outcome !== 'flag') return outcome;
+  return {
+    ...outcome,
+    outcome: 'overridden',
+    // owedBy stays so the panel still says who owed it; the fix hint no longer applies.
+    fixHint: null,
+    override: { by: override.by, at: override.at, note: override.note },
+  };
 }
 
 function runOne(check: CheckConfig, ctx: CheckContext, registry: CheckRegistry): CheckEvaluation {

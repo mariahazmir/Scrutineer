@@ -160,3 +160,9 @@ module keys share one namespace, so the function is `dev-seed-fn`.
 | 2026-12-07 | T044: CLSD-8 (LEGAL-14) | Pass: Needs attention (2). Reviewer (owed by Preparer), deadline 2026-12-06 passed (owed by Requester) |
 | 2026-12-07 | T044: CLSD-4 (no definition) | Pass: "No definition of ready" warning |
 | 2026-12-07 | T044: issue property and JQL | Pass: `scrutineer.readiness` written as the app; `issue.property[scrutineer.readiness].state = "attention"` returns CLSD-6 and CLSD-8. No user consent prompt was needed for `asUser` calls |
+| 2026-12-07 | Phase 4 `npm run verify` (override engine rules, override service, permission check, override resolvers) | Pass (207 tests, 1 todo) |
+| 2026-12-07 | Phase 4 design note (T051) | The override form is inline in the flagged row, not a modal. The panel is an auto-sized iframe, so a fixed-position modal would be clipped to the panel's height. The form takes focus on open, Escape cancels, Ctrl/Cmd+Enter submits, and it shows a live character counter. "Overridden by" names come from `/rest/api/3/user/bulk`, so the app now also asks for `read:jira-user` |
+| 2026-12-07 | Phase 4 deploy (4.0.0) and install upgrade (`read:jira-user` approved) | Pass. Still eligible for Runs on Atlassian |
+| 2026-12-07 | T052 V6 on CLSD-6: override with an empty note | Pass: blocked, the note field turns red with "A note is required…" |
+| 2026-12-07 | T052 V5 on CLSD-6: override finance approval with "CFO approved by phone", then re-run | Pass with an adaptation. The finance row shows Overridden by Mariah Azmir Faizal with the time and note; the result drops to Needs attention (1) and stays that way after re-running. The spec's **Ready** also needs the signed quote attached, which was not done on the dev site |
+| 2026-12-07 | T052 remove override on CLSD-6 | Pass: back to Needs attention (2) with finance flagged. CLSD-6 is left in its original state for the demo |

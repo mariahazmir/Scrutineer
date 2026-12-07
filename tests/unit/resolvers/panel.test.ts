@@ -12,7 +12,15 @@ vi.mock('@forge/resolver', () => ({
 }));
 
 import type { DefinitionOfReady } from '../../../src/engine/types';
-import { getHistory, getPanelState, issueFrom, runPanelCheck } from '../../../src/resolvers/panel';
+import {
+  getHistory,
+  getPanelState,
+  issueFrom,
+  removePanelOverride,
+  runPanelCheck,
+  setPanelOverride,
+} from '../../../src/resolvers/panel';
+import { AppError } from '../../../src/errors';
 import { fakePorts } from '../service/fakePorts';
 
 const context = { accountId: 'acc-sam', extension: { issue: { id: '10012', key: 'CLSD-12' } } };
@@ -102,5 +110,60 @@ describe('getHistory', () => {
     const { history } = await getHistory(context, ports);
     expect(history).toHaveLength(1);
     expect(ports.getRequest).toHaveBeenLastCalledWith('10012', 'user');
+  });
+});
+
+describe('canOverride', () => {
+  it('is true for service desk agents on a request', async () => {
+    const { ports } = await fakePorts({ definition });
+    expect((await getPanelState(context, ports)).canOverride).toBe(true);
+    expect(ports.hasProjectPermission).toHaveBeenCalledWith('CLSD', 'SERVICEDESK_AGENT');
+  });
+
+  it('is false for other users, when not configured, or when the lookup fails', async () => {
+    const notAgent = await fakePorts({ definition, isAgent: false });
+    expect((await getPanelState(context, notAgent.ports)).canOverride).toBe(false);
+
+    const unconfigured = await fakePorts({ settings: null });
+    expect((await getPanelState(context, unconfigured.ports)).canOverride).toBe(false);
+
+    const failing = await fakePorts({ definition });
+    failing.ports.hasProjectPermission.mockRejectedValueOnce(new Error('boom'));
+    expect((await getPanelState(context, failing.ports)).canOverride).toBe(false);
+  });
+});
+
+describe('setOverride / removeOverride resolvers', () => {
+  it('overrides, re-runs as a manual check and returns the new result', async () => {
+    const { ports } = await fakePorts({ definition });
+    const { result } = await setPanelOverride(
+      context,
+      { checkId: 'deadline', note: 'Agreed with the client' },
+      ports,
+    );
+    expect(result).toMatchObject({ overall: 'ready', trigger: 'manual', runBy: 'acc-sam' });
+    expect(result.outcomes[0]).toMatchObject({
+      outcome: 'overridden',
+      override: { by: 'acc-sam', note: 'Agreed with the client' },
+    });
+    expect(await ports.store.getResult('10012')).toEqual(result);
+
+    const after = await removePanelOverride(context, { checkId: 'deadline' }, ports);
+    expect(after.result.overall).toBe('attention');
+  });
+
+  it('refuses a missing note or check id', async () => {
+    const { ports } = await fakePorts({ definition });
+    await expect(setPanelOverride(context, { checkId: 'deadline' }, ports)).rejects.toMatchObject({
+      code: 'VALIDATION',
+    });
+    await expect(setPanelOverride(context, { note: 'x' }, ports)).rejects.toBeInstanceOf(AppError);
+  });
+
+  it('refuses a context with no account', async () => {
+    const { ports } = await fakePorts({ definition });
+    await expect(
+      setPanelOverride({ extension: context.extension }, { checkId: 'deadline', note: 'x' }, ports),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
   });
 });

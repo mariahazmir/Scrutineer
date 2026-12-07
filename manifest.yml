@@ -60,6 +60,8 @@ permissions:
     - write:jira-work
     - read:servicedesk-request
     - storage:app
+    # Display names for "Overridden by" in the panel (FR-031).
+    - read:jira-user
   # Atlaskit injects its component styles at runtime; Custom UI's CSP blocks that without this.
   content:
     styles:

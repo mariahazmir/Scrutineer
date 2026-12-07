@@ -18,7 +18,7 @@ vi.mock('@forge/api', () => ({
     ),
 }));
 
-import { requestJira, statusToErrorCode } from '../../../src/adapters/jira';
+import { hasProjectPermission, requestJira, statusToErrorCode } from '../../../src/adapters/jira';
 import { AppError } from '../../../src/errors';
 
 function response(status: number, body = ''): Response {
@@ -94,5 +94,34 @@ describe('requestJira', () => {
   it('throws UPSTREAM when the request itself fails', async () => {
     requestJiraMock.mockRejectedValue(new Error('network down'));
     await expect(requestJira('user', path)).rejects.toMatchObject({ code: 'UPSTREAM' });
+  });
+});
+
+describe('hasProjectPermission', () => {
+  it('asks Jira as the user and reads havePermission', async () => {
+    requestJiraMock.mockResolvedValue(
+      response(
+        200,
+        JSON.stringify({ permissions: { SERVICEDESK_AGENT: { havePermission: true } } }),
+      ),
+    );
+    await expect(hasProjectPermission('CLSD', 'SERVICEDESK_AGENT')).resolves.toBe(true);
+    expect(asUser).toHaveBeenCalledTimes(1);
+    expect(asApp).not.toHaveBeenCalled();
+    expect(requestJiraMock.mock.calls[0]?.[0]).toBe(
+      '/rest/api/3/mypermissions?projectKey=CLSD&permissions=SERVICEDESK_AGENT',
+    );
+  });
+
+  it('is false when the permission is missing or denied', async () => {
+    requestJiraMock.mockResolvedValueOnce(
+      response(
+        200,
+        JSON.stringify({ permissions: { SERVICEDESK_AGENT: { havePermission: false } } }),
+      ),
+    );
+    await expect(hasProjectPermission('CLSD', 'SERVICEDESK_AGENT')).resolves.toBe(false);
+    requestJiraMock.mockResolvedValueOnce(response(200, JSON.stringify({ permissions: {} })));
+    await expect(hasProjectPermission('CLSD', 'SERVICEDESK_AGENT')).resolves.toBe(false);
   });
 });

@@ -132,17 +132,17 @@ from the 15-day build plan. **Feature freeze: 2026-12-18** (Constitution VII).
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T045 [P] [US2] Override application tests in tests/unit/engine/overrides.test.ts: active override on flag → `overridden` (not counted), override on pass/na → ignored, override for a removed check → ignored, removed override → flag again. Golden case: LEGAL-12 + finance override → flagCount 1 less (contracts/engine.md)
-- [ ] T046 [P] [US2] Override service validation tests (data-model.md Override.note required with its length limit, permission denied → FORBIDDEN, log appended on set/remove) in tests/unit/service/overrides.test.ts, with the store and permission adapters mocked
+- [x] T045 [P] [US2] Override application tests in tests/unit/engine/overrides.test.ts: active override on flag → `overridden` (not counted), override on pass/na → ignored, override for a removed check → ignored, removed override → flag again. Golden case: LEGAL-12 + finance override → flagCount 1 less (contracts/engine.md)
+- [x] T046 [P] [US2] Override service validation tests (data-model.md Override.note required with its length limit, permission denied → FORBIDDEN, log appended on set/remove) in tests/unit/service/overrides.test.ts, with the store and permission adapters mocked
 
 ### Implementation for User Story 2
 
-- [ ] T047 [US2] Apply active overrides in src/engine/evaluate.ts per the data-model.md "How an override applies" rules, filling CheckOutcome.override
-- [ ] T048 [US2] Add `hasProjectPermission(projectKey, "SERVICEDESK_AGENT")` (mypermissions, as user) to src/adapters/jira.ts (research R7)
-- [ ] T049 [US2] Implement `setOverride` and `removeOverride` in src/service/overrides.ts. Reject callers who fail data-model.md Override.by (must hold SERVICEDESK_AGENT, checked with T048) and notes that fail data-model.md Override.note. Write data-model.md Override.active, Override.at, Override.removedBy and Override.removedAt, and append to data-model.md Override.log (append-only)
-- [ ] T050 [US2] Add the `setOverride` and `removeOverride` resolvers (re-run with trigger `manual` afterwards) and set `canOverride` in `getPanelState`, in src/resolvers/panel.ts
-- [ ] T051 [US2] Build the OverrideModal (required note, character counter, keyboard focus trap) and the Overridden row display (who, when, note, Remove) in ui/panel/src/components/OverrideModal.tsx and ui/panel/src/components/CheckList.tsx
-- [ ] T052 [US2] Deploy and run quickstart V5–V6. Record the results in docs/DEV.md
+- [x] T047 [US2] Apply active overrides in src/engine/evaluate.ts per the data-model.md "How an override applies" rules, filling CheckOutcome.override
+- [x] T048 [US2] Add `hasProjectPermission(projectKey, "SERVICEDESK_AGENT")` (mypermissions, as user) to src/adapters/jira.ts (research R7)
+- [x] T049 [US2] Implement `setOverride` and `removeOverride` in src/service/overrides.ts. Reject callers who fail data-model.md Override.by (must hold SERVICEDESK_AGENT, checked with T048) and notes that fail data-model.md Override.note. Write data-model.md Override.active, Override.at, Override.removedBy and Override.removedAt, and append to data-model.md Override.log (append-only)
+- [x] T050 [US2] Add the `setOverride` and `removeOverride` resolvers (re-run with trigger `manual` afterwards) and set `canOverride` in `getPanelState`, in src/resolvers/panel.ts
+- [x] T051 [US2] Build the OverrideModal (required note, character counter, keyboard focus trap) and the Overridden row display (who, when, note, Remove) in ui/panel/src/components/OverrideModal.tsx and ui/panel/src/components/CheckList.tsx
+- [x] T052 [US2] Deploy and run quickstart V5–V6. Record the results in docs/DEV.md
 - [ ] T053 [US2] **12 Dec** user validation (SC-009 and the Impact criterion): show the panel on LEGAL-12 and an override to 2–3 in-house lawyers or paralegals. Ask the three questions in research/avatar-module-2.md "Validate before the demo", check whether each person can say what is missing and who owes it for every flag without help, and record findings and quotable lines (with permission) in build/validation/user-feedback.md. Turn anything that changes scope into a spec amendment, not a silent change
 
 **Checkpoint**: US1 and US2 work together. The demo story can now be recorded with seeded definitions.

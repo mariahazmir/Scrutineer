@@ -3,7 +3,7 @@ import Button from '@atlaskit/button/new';
 import { Stack, Text } from '@atlaskit/primitives';
 import SectionMessage from '@atlaskit/section-message';
 import Spinner from '@atlaskit/spinner';
-import { call } from './api';
+import { call, displayNames } from './api';
 import { CheckList } from './components/CheckList';
 import { DefinitionSection } from './components/DefinitionSection';
 import { ResultHeader } from './components/ResultHeader';
@@ -19,6 +19,19 @@ export default function App() {
   const [runError, setRunError] = useState<string | null>(null);
   // A ref, not state, so a fast double click cannot start two runs.
   const inFlight = useRef(false);
+  const [names, setNames] = useState<Record<string, string>>({});
+
+  const overriders = load.kind === 'ready' ? overrideAuthors(load.state.result) : '';
+  useEffect(() => {
+    if (!overriders) return;
+    let live = true;
+    void displayNames(overriders.split(',')).then((found) => {
+      if (live) setNames((prev) => ({ ...prev, ...found }));
+    });
+    return () => {
+      live = false;
+    };
+  }, [overriders]);
 
   const refresh = useCallback(async () => {
     setLoad({ kind: 'loading' });
@@ -58,6 +71,28 @@ export default function App() {
       setRunning(false);
     }
   }, [load]);
+
+  /** Calls setOverride/removeOverride and shows the re-run result. Returns an error message. */
+  const changeOverride = useCallback(
+    async (name: 'setOverride' | 'removeOverride', payload: Record<string, string>) => {
+      try {
+        const res = await call<RunCheckResponse>(name, payload);
+        if (!res.ok) return res.error.message;
+        setLoad((prev) =>
+          prev.kind === 'ready'
+            ? {
+                kind: 'ready',
+                state: { ...prev.state, result: res.data.result, definitionChanged: false },
+              }
+            : prev,
+        );
+        return null;
+      } catch (e) {
+        return e instanceof Error ? e.message : String(e);
+      }
+    },
+    [],
+  );
 
   if (load.kind === 'loading') return <Spinner size="medium" label="Loading Scrutineer" />;
 
@@ -128,7 +163,13 @@ export default function App() {
       )}
 
       {result && result.overall !== 'no-definition' && result.overall !== 'not-a-request' && (
-        <CheckList outcomes={result.outcomes} />
+        <CheckList
+          outcomes={result.outcomes}
+          canOverride={state.canOverride}
+          names={names}
+          onOverride={(checkId, note) => changeOverride('setOverride', { checkId, note })}
+          onRemove={(checkId) => changeOverride('removeOverride', { checkId })}
+        />
       )}
 
       {state.definition && <DefinitionSection definition={state.definition} />}
@@ -139,4 +180,10 @@ export default function App() {
       </Text>
     </Stack>
   );
+}
+
+/** Comma-joined accountIds of everyone who overrode a check, stable for useEffect. */
+function overrideAuthors(result: PanelState['result']): string {
+  const ids = (result?.outcomes ?? []).flatMap((o) => (o.override ? [o.override.by] : []));
+  return [...new Set(ids)].sort().join(',');
 }

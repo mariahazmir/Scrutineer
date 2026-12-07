@@ -1,4 +1,4 @@
-import { invoke } from '@forge/bridge';
+import { invoke, requestJira } from '@forge/bridge';
 
 /** Resolver response envelope (contracts/resolvers.md). */
 export type Envelope<T> =
@@ -16,4 +16,26 @@ export async function call<T>(name: string, payload?: InvokePayload): Promise<En
     return (res as { body: Envelope<T> }).body;
   }
   return res as Envelope<T>;
+}
+
+/**
+ * Display names for "Overridden by" (FR-031), read as the user. Returns what it can: missing
+ * names fall back to a generic label in the UI rather than failing the panel.
+ */
+export async function displayNames(accountIds: string[]): Promise<Record<string, string>> {
+  const unique = [...new Set(accountIds)].filter((id) => /^[\w:-]+$/.test(id));
+  if (unique.length === 0) return {};
+  try {
+    const query = unique.map((id) => `accountId=${encodeURIComponent(id)}`).join('&');
+    const res = await requestJira(`/rest/api/3/user/bulk?${query}`);
+    if (!res.ok) return {};
+    const body = (await res.json()) as { values?: { accountId: string; displayName?: string }[] };
+    const names: Record<string, string> = {};
+    for (const user of body.values ?? []) {
+      if (user.displayName) names[user.accountId] = user.displayName;
+    }
+    return names;
+  } catch {
+    return {};
+  }
 }

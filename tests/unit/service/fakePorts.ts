@@ -41,6 +41,8 @@ export interface FakeOptions {
   definition?: DefinitionOfReady;
   issue?: Partial<IssueData>;
   approvals?: ApprovalInfo[] | null;
+  /** Whether the current user is a service desk agent. Default true. */
+  isAgent?: boolean;
   /** Successive values returned by now(). The last one repeats. */
   times?: string[];
 }
@@ -66,6 +68,7 @@ export async function fakePorts(options: FakeOptions = {}) {
     }),
     getApprovals: vi.fn(async () => (options.approvals === undefined ? [] : options.approvals)),
     setIssueProperty: vi.fn(async () => {}),
+    hasProjectPermission: vi.fn(async () => options.isAgent ?? true),
     now: vi.fn(() => new Date(times.length > 1 ? (times.shift() as string) : (times[0] as string))),
   } satisfies Ports;
   return { ports, kv, store };

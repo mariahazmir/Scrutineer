@@ -1,7 +1,11 @@
+import { useState } from 'react';
+import Button from '@atlaskit/button/new';
 import { token } from '@atlaskit/tokens';
 import Lozenge from '@atlaskit/lozenge';
 import { Box, Inline, Stack, Text, xcss } from '@atlaskit/primitives';
 import type { CheckOutcome, Outcome } from '../types';
+import { OverrideForm } from './OverrideForm';
+import { formatRunTime } from './ResultHeader';
 import { CheckCircleIcon, MinusIcon, StatusInformationIcon, StatusWarningIcon } from '../icons';
 
 const OUTCOME_LABEL: Record<Outcome, string> = {
@@ -40,8 +44,26 @@ const evidenceStyles = xcss({
   paddingInline: 'space.050',
 });
 
-/** One row per check: outcome icon, title, reason, owed-by, fix hint and evidence (T041). */
-export function CheckList({ outcomes }: { outcomes: CheckOutcome[] }) {
+export interface OverrideActions {
+  /** Whether the current user may override (service desk agents only). */
+  canOverride: boolean;
+  /** Display names by accountId, for "Overridden by". */
+  names: Record<string, string>;
+  /** Each resolves to an error message, or null on success. */
+  onOverride: (checkId: string, note: string) => Promise<string | null>;
+  onRemove: (checkId: string) => Promise<string | null>;
+}
+
+interface Props extends OverrideActions {
+  outcomes: CheckOutcome[];
+}
+
+/**
+ * One row per check: outcome icon, title, reason, owed-by, fix hint and evidence (T041), plus
+ * the override form on flags and the override details with Remove on overridden rows (T051).
+ */
+export function CheckList({ outcomes, ...actions }: Props) {
+  const [editing, setEditing] = useState<string | null>(null);
   if (outcomes.length === 0) return null;
   return (
     <Stack as="ul" xcss={xcss({ padding: 'space.0', margin: 'space.0' })}>
@@ -54,7 +76,7 @@ export function CheckList({ outcomes }: { outcomes: CheckOutcome[] }) {
             <Stack space="space.050" grow="fill">
               <Inline space="space.100" alignBlock="center" shouldWrap>
                 <Text weight="semibold">{o.title}</Text>
-                {o.owedBy && o.outcome === 'flag' && (
+                {o.owedBy && (o.outcome === 'flag' || o.outcome === 'overridden') && (
                   <Lozenge appearance="moved">Owed by {o.owedBy}</Lozenge>
                 )}
                 {o.outcome === 'overridden' && <Lozenge appearance="new">Overridden</Lozenge>}
@@ -75,10 +97,88 @@ export function CheckList({ outcomes }: { outcomes: CheckOutcome[] }) {
                   How to fix: {o.fixHint}
                 </Text>
               )}
+              {o.outcome === 'overridden' && o.override && (
+                <OverrideDetails outcome={o} actions={actions} />
+              )}
+              {o.outcome === 'flag' && actions.canOverride && editing !== o.checkId && (
+                <Box>
+                  <Button
+                    appearance="subtle"
+                    spacing="compact"
+                    onClick={() => setEditing(o.checkId)}
+                  >
+                    Override…
+                  </Button>
+                </Box>
+              )}
+              {o.outcome === 'flag' && editing === o.checkId && (
+                <OverrideForm
+                  checkTitle={o.title}
+                  onCancel={() => setEditing(null)}
+                  onSubmit={async (note) => {
+                    const error = await actions.onOverride(o.checkId, note);
+                    if (!error) setEditing(null);
+                    return error;
+                  }}
+                />
+              )}
             </Stack>
           </Inline>
         </Box>
       ))}
+    </Stack>
+  );
+}
+
+function OverrideDetails({
+  outcome,
+  actions,
+}: {
+  outcome: CheckOutcome;
+  actions: OverrideActions;
+}) {
+  const [removing, setRemoving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const override = outcome.override;
+  if (!override) return null;
+  const who = actions.names[override.by] ?? 'a service desk agent';
+
+  const remove = async () => {
+    if (removing) return;
+    setRemoving(true);
+    setError(null);
+    const message = await actions.onRemove(outcome.checkId);
+    setRemoving(false);
+    if (message) setError(message);
+  };
+
+  return (
+    <Stack space="space.050">
+      <Text size="small" color="color.text.subtle">
+        Overridden by {who}, {formatRunTime(override.at)}
+      </Text>
+      <Text size="small">
+        <Box as="span" xcss={evidenceStyles}>
+          Note: {override.note}
+        </Box>
+      </Text>
+      {actions.canOverride && (
+        <Box>
+          <Button
+            appearance="subtle"
+            spacing="compact"
+            onClick={() => void remove()}
+            isLoading={removing}
+          >
+            Remove override
+          </Button>
+        </Box>
+      )}
+      {error && (
+        <Text size="small" color="color.text.danger" aria-live="polite">
+          {error}
+        </Text>
+      )}
     </Stack>
   );
 }

@@ -152,3 +152,22 @@ export async function setIssueProperty(
     body: value,
   });
 }
+
+interface MyPermissionsResponse {
+  permissions?: Record<string, { havePermission?: boolean } | undefined>;
+}
+
+/**
+ * Whether the current user holds a project permission (research R7), e.g. SERVICEDESK_AGENT
+ * for overrides (FR-030). Always asks as the user: an app-level answer would be meaningless.
+ */
+export async function hasProjectPermission(
+  projectKey: string,
+  permission: string,
+): Promise<boolean> {
+  const body = await requestJira<MyPermissionsResponse>(
+    'user',
+    route`/rest/api/3/mypermissions?projectKey=${projectKey}&permissions=${permission}`,
+  );
+  return body?.permissions?.[permission]?.havePermission === true;
+}
