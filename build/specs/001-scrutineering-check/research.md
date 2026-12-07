@@ -121,7 +121,9 @@ Forge Rovo/MCP modules are still changing.
   for the trigger), unzip in memory with **fflate** (`unzipSync`, pure JS, no native code), read
   `word/document.xml`, collect `<w:t>` text and split paragraphs on `</w:p>`. Locations are
   reported as **paragraph numbers**. .docx files have no fixed page numbers, so the source spec's
-  "page 2" becomes "paragraph 14".
+  "page 2" becomes "paragraph 14". Empty paragraphs are not counted, and tracked deletions
+  (`<w:delText>`) are not read. fflate does not check CRCs, so the extractor checks
+  `word/document.xml` against the zip's CRC-32: a damaged file is skipped, not read as garbage.
 - **Limits**: scan at most the 5 newest `.docx` attachments, each ≤ 10 MB. Corrupt or encrypted
   files are skipped with a reason. Text stays in memory only and is never stored
   (Constitution IV). Only the matched snippet (≤ 40 chars) is kept as evidence.

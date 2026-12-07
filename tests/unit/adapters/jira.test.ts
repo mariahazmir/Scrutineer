@@ -19,6 +19,9 @@ vi.mock('@forge/api', () => ({
 }));
 
 import {
+  downloadAttachment,
+  getRemoteLinks,
+  getSiteUrl,
   hasGlobalPermission,
   hasProjectPermission,
   listFields,
@@ -205,5 +208,58 @@ describe('listFields', () => {
       { id: 'customfield_10840', name: 'Contract value', type: 'number' },
       { id: 'thumbnail', name: 'Images', type: '' },
     ]);
+  });
+});
+
+describe('downloadAttachment', () => {
+  it('asks for the content without a redirect and returns the bytes', async () => {
+    requestJiraMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      arrayBuffer: async () => new Uint8Array([80, 75, 3, 4]).buffer,
+    });
+    const bytes = await downloadAttachment('20001', 'app');
+    expect(asApp).toHaveBeenCalled();
+    expect(requestJiraMock.mock.calls[0]?.[0]).toBe('/rest/api/3/attachment/content/20001?redirect=false');
+    expect([...bytes]).toEqual([80, 75, 3, 4]);
+  });
+
+  it('throws a typed error on a failed download', async () => {
+    requestJiraMock.mockResolvedValue(response(404));
+    await expect(downloadAttachment('1', 'user')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+});
+
+describe('getRemoteLinks', () => {
+  it('keeps the URL, global ID and application type of each link', async () => {
+    requestJiraMock.mockResolvedValue(
+      response(
+        200,
+        JSON.stringify([
+          {
+            globalId: 'appId=1&pageId=2',
+            application: { type: 'com.atlassian.confluence' },
+            object: { url: 'https://s.atlassian.net/wiki/x' },
+          },
+          { object: { url: 'https://example.com' } },
+          { object: {} },
+        ]),
+      ),
+    );
+    expect(await getRemoteLinks('10012', 'user')).toEqual([
+      {
+        url: 'https://s.atlassian.net/wiki/x',
+        globalId: 'appId=1&pageId=2',
+        applicationType: 'com.atlassian.confluence',
+      },
+      { url: 'https://example.com' },
+    ]);
+  });
+});
+
+describe('getSiteUrl', () => {
+  it('returns the base URL from serverInfo', async () => {
+    requestJiraMock.mockResolvedValue(response(200, '{"baseUrl":"https://s.atlassian.net"}'));
+    expect(await getSiteUrl('user')).toBe('https://s.atlassian.net');
   });
 });

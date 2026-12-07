@@ -151,7 +151,7 @@ export function SettingsSection({ state, onSaved }: Props) {
         />
         <LabeledField
           label="Privacy mode"
-          help="When on, Scrutineer never reads document contents. Checks that need them show N/A."
+          help="When on, Scrutineer never opens attachments, so the placeholder and party-name checks show N/A. Linked Confluence pages are still measured for length; their text is never stored."
           error={err('privacyMode')}
         >
           {({ inputId, describedBy }) => (

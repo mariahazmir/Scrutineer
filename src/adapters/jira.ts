@@ -140,6 +140,59 @@ export async function getIssue(
   };
 }
 
+/**
+ * Download an attachment's bytes (research R8). `redirect=false` makes Jira return the content
+ * itself instead of a redirect to the media service. The caller keeps the bytes in memory only.
+ */
+export async function downloadAttachment(attachmentId: string, as: As): Promise<Uint8Array> {
+  const client = as === 'user' ? api.asUser() : api.asApp();
+  let response: Awaited<ReturnType<typeof client.requestJira>>;
+  try {
+    response = await client.requestJira(
+      route`/rest/api/3/attachment/content/${attachmentId}?redirect=false`,
+      { headers: { Accept: '*/*' } },
+    );
+  } catch (error) {
+    console.error('Attachment download failed before a response', error);
+    throw new AppError('UPSTREAM', MESSAGES.UPSTREAM);
+  }
+  if (!response.ok) {
+    const code = statusToErrorCode(response.status);
+    throw new AppError(code, MESSAGES[code]);
+  }
+  return new Uint8Array(await response.arrayBuffer());
+}
+
+export interface RemoteLink {
+  url: string;
+  globalId?: string;
+  applicationType?: string;
+}
+
+interface RawRemoteLink {
+  globalId?: string;
+  application?: { type?: string };
+  object?: { url?: string };
+}
+
+/** The issue's web links and app links, such as linked Confluence pages (research R9). */
+export async function getRemoteLinks(issueIdOrKey: string, as: As): Promise<RemoteLink[]> {
+  const raw = await requestJira<RawRemoteLink[]>(as, route`/rest/api/3/issue/${issueIdOrKey}/remotelink`);
+  return (raw ?? [])
+    .filter((l) => typeof l.object?.url === 'string')
+    .map((l) => ({
+      url: l.object?.url ?? '',
+      ...(l.globalId ? { globalId: l.globalId } : {}),
+      ...(l.application?.type ? { applicationType: l.application.type } : {}),
+    }));
+}
+
+/** This site's base URL, e.g. "https://example.atlassian.net". */
+export async function getSiteUrl(as: As): Promise<string> {
+  const info = await requestJira<{ baseUrl?: string }>(as, route`/rest/api/3/serverInfo`);
+  return info?.baseUrl ?? '';
+}
+
 /** Write an issue property (used for the JQL-searchable `scrutineer.readiness`, R3). */
 export async function setIssueProperty(
   issueIdOrKey: string,

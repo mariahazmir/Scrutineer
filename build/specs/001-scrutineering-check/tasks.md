@@ -208,19 +208,19 @@ from the 15-day build plan. **Feature freeze: 2026-12-18** (Constitution VII).
 
 ### Tests for User Story 6 ⚠️
 
-- [ ] T073 [P] [US6] Create .docx fixtures (`draft-with-vendor-placeholder.docx`, `clean-nda.docx`, `corrupt.docx`) in tests/fixtures/docs/
-- [ ] T074 [P] [US6] Docx extraction tests (paragraph split, text spread across several `<w:t>` runs in one paragraph, corrupt file → typed error) in tests/unit/docx/extract.test.ts
-- [ ] T075 [P] [US6] Document check tests (placeholder default patterns from data-model.md Settings.placeholderPatterns plus extraPatterns, evidence ≤ 5 matches then "+n more" and capped per data-model.md CheckOutcome.evidence, partyNameMatch normalisation, privacy → na with the exact reason in contracts/engine.md guarantee 6) in tests/unit/engine/documentChecks.test.ts
+- [x] T073 [P] [US6] Create .docx fixtures (`draft-with-vendor-placeholder.docx`, `clean-nda.docx`, `corrupt.docx`) in tests/fixtures/docs/
+- [x] T074 [P] [US6] Docx extraction tests (paragraph split, text spread across several `<w:t>` runs in one paragraph, corrupt file → typed error) in tests/unit/docx/extract.test.ts
+- [x] T075 [P] [US6] Document check tests (placeholder default patterns from data-model.md Settings.placeholderPatterns plus extraPatterns, evidence ≤ 5 matches then "+n more" and capped per data-model.md CheckOutcome.evidence, partyNameMatch normalisation, privacy → na with the exact reason in contracts/engine.md guarantee 6) in tests/unit/engine/documentChecks.test.ts
 
 ### Implementation for User Story 6
 
-- [ ] T076 [US6] Implement `extractParagraphs(buffer)` with fflate `unzipSync` → `word/document.xml` → `<w:t>` text joined per `</w:p>` in src/docx/extract.ts (research R8)
-- [ ] T077 [US6] Implement src/engine/checks/placeholderScan.ts and src/engine/checks/partyNameMatch.ts and register them. Turn the LEGAL-12 3-flag golden `it.todo` (T027) into a passing test and add the privacy golden case
-- [ ] T078 [US6] Extend `buildSnapshot` in src/service/snapshot.ts: download the ≤ 5 newest .docx files, each ≤ 10 MB, as the caller (`/attachment/content/{id}`); fill `skippedDocuments` with reasons; leave `documents = null` and no `documentText` in `dataRead` when privacy mode is on. Text is never persisted (Constitution IV)
-- [ ] T079 [US6] Add the privacy mode toggle for data-model.md Settings.privacyMode (default off) with its disclosure text (research R9 note: linked-page length is still measured) in ui/admin/src/components/SettingsSection.tsx, and the "Privacy mode on" badge in ui/panel/src/components/ResultHeader.tsx
-- [ ] T080 [P] [US6] (Should) Tests and implementation for latestVersion per contracts/engine.md in tests/unit/engine/latestVersion.test.ts and src/engine/checks/latestVersion.ts
-- [ ] T081 [P] [US6] (Should) Tests and implementation for linkedPage (remote links → Confluence page ID → body length minus template; body thrown away). Files: tests/unit/engine/linkedPage.test.ts, src/engine/checks/linkedPage.ts and src/adapters/confluence.ts
-- [ ] T082 [US6] Add `fflate` to the documented dependencies and confirm the scopes in plan.md with `forge lint`. Deploy and run quickstart V1 (expects 3 flags) and V14. Record the results in docs/DEV.md
+- [x] T076 [US6] Implement `extractParagraphs(buffer)` with fflate `unzipSync` → `word/document.xml` → `<w:t>` text joined per `</w:p>` in src/docx/extract.ts (research R8)
+- [x] T077 [US6] Implement src/engine/checks/placeholderScan.ts and src/engine/checks/partyNameMatch.ts and register them. Turn the LEGAL-12 3-flag golden `it.todo` (T027) into a passing test and add the privacy golden case
+- [x] T078 [US6] Extend `buildSnapshot` in src/service/snapshot.ts: download the ≤ 5 newest .docx files, each ≤ 10 MB, as the caller (`/attachment/content/{id}`); fill `skippedDocuments` with reasons; leave `documents = null` and no `documentText` in `dataRead` when privacy mode is on. Text is never persisted (Constitution IV)
+- [x] T079 [US6] Add the privacy mode toggle for data-model.md Settings.privacyMode (default off) with its disclosure text (research R9 note: linked-page length is still measured) in ui/admin/src/components/SettingsSection.tsx, and the "Privacy mode on" badge in ui/panel/src/components/ResultHeader.tsx
+- [x] T080 [P] [US6] (Should) Tests and implementation for latestVersion per contracts/engine.md in tests/unit/engine/latestVersion.test.ts and src/engine/checks/latestVersion.ts
+- [x] T081 [P] [US6] (Should) Tests and implementation for linkedPage (remote links → Confluence page ID → body length minus template; body thrown away). Files: tests/unit/engine/linkedPage.test.ts, src/engine/checks/linkedPage.ts and src/adapters/confluence.ts
+- [x] T082 [US6] Add `fflate` to the documented dependencies and confirm the scopes in plan.md with `forge lint`. Deploy and run quickstart V1 (expects 3 flags) and V14. Record the results in docs/DEV.md
 
 **Checkpoint**: The `[VENDOR]` catch works, LEGAL-12 shows Needs attention (3) and the reference results (SC-004) hold.
 

@@ -1,6 +1,7 @@
 import { token } from '@atlaskit/tokens';
 import Button from '@atlaskit/button/new';
 import Heading from '@atlaskit/heading';
+import Lozenge from '@atlaskit/lozenge';
 import { Box, Inline, Stack, Text } from '@atlaskit/primitives';
 import type { ReadinessResult, Trigger } from '../types';
 import { CheckCircleIcon, StatusWarningIcon } from '../icons';
@@ -39,9 +40,13 @@ export function ResultHeader({ result, running, onRun, canRun }: Props) {
         </Button>
       </Inline>
       {result && (
-        <Text size="small" color="color.text.subtle">
-          Last checked {formatRunTime(result.runAt)} ({TRIGGER_LABEL[result.trigger]})
-        </Text>
+        <Inline space="space.100" alignBlock="center" shouldWrap>
+          <Text size="small" color="color.text.subtle">
+            Last checked {formatRunTime(result.runAt)} ({TRIGGER_LABEL[result.trigger]})
+          </Text>
+          {/* T079: the run itself says whether document text was read, whatever today's setting. */}
+          {result.privacyMode && <Lozenge appearance="inprogress">Privacy mode on</Lozenge>}
+        </Inline>
       )}
     </Stack>
   );

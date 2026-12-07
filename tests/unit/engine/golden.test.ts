@@ -1,6 +1,5 @@
 /**
  * Golden results (contracts/engine.md "Golden fixtures", SC-004) using the real registry.
- * The 3-flag LEGAL-12 result needs the placeholder scan (US6, T077).
  */
 import { describe, expect, it } from 'vitest';
 import { evaluate } from '../../../src/engine/evaluate';
@@ -8,11 +7,11 @@ import type { EvaluateOutput, IssueSnapshot, PresetId } from '../../../src/engin
 import { DEFAULT_PLACEHOLDER_PATTERNS } from '../../../src/engine/types';
 import { golden, presetDefinition } from './fixtures';
 
-function run(snapshot: IssueSnapshot, presetId: PresetId): EvaluateOutput {
+function run(snapshot: IssueSnapshot, presetId: PresetId, privacyMode = false): EvaluateOutput {
   return evaluate({
     snapshot,
     definition: presetDefinition(presetId, snapshot.requestTypeId ?? ''),
-    settings: { privacyMode: false, placeholderPatterns: [...DEFAULT_PLACEHOLDER_PATTERNS] },
+    settings: { privacyMode, placeholderPatterns: [...DEFAULT_PLACEHOLDER_PATTERNS] },
     overrides: [],
   });
 }
@@ -56,9 +55,48 @@ describe('golden fixtures', () => {
     expectWellFormed(result);
   });
 
-  it.todo(
-    'LEGAL-12 is attention with flagCount 3: signed-quote, finance-approval, placeholders (T077)',
-  );
+  it('LEGAL-12 is attention with flagCount 3: signed-quote, finance-approval, placeholders', () => {
+    const result = run(golden.legal12(), 'vendor');
+    expect(result.overall).toBe('attention');
+    expect(result.flagCount).toBe(3);
+    expect(flagged(result)).toEqual(['signed-quote', 'finance-approval', 'placeholders']);
+    const placeholders = result.outcomes.find((o) => o.checkId === 'placeholders');
+    expect(placeholders).toMatchObject({
+      owedBy: 'Preparer',
+      evidence: '"[VENDOR]" in Draft_v3.docx ¶14',
+    });
+    expect(result.outcomes.find((o) => o.checkId === 'party-name')?.outcome).toBe('pass');
+  });
+
+  it('LEGAL-12 in privacy mode (documents null) has 2 flags and placeholders N/A', () => {
+    const snapshot = {
+      ...golden.legal12(),
+      documents: null,
+      dataRead: golden.legal12().dataRead.filter((d) => d !== 'documentText'),
+    };
+    const result = run(snapshot, 'vendor', true);
+    expect(result.flagCount).toBe(2);
+    expect(result.privacyMode).toBe(true);
+    expect(result.dataRead).not.toContain('documentText');
+    const byId = Object.fromEntries(result.outcomes.map((o) => [o.checkId, o]));
+    expect(byId.placeholders).toMatchObject({
+      outcome: 'na',
+      reason: 'Privacy mode is on, so document text was not read.',
+    });
+    expect(byId['party-name']?.outcome).toBe('na');
+  });
+
+  it('LEGAL-13 and LEGAL-14 drafts pass the document checks', () => {
+    for (const [snapshot, preset] of [
+      [golden.legal13(), 'nda'],
+      [golden.legal14(), 'employment'],
+    ] as const) {
+      const result = run(snapshot, preset);
+      for (const id of ['placeholders', 'party-name']) {
+        expect(result.outcomes.find((o) => o.checkId === id)?.outcome, id).toBe('pass');
+      }
+    }
+  });
 
   it.each([
     ['LEGAL-12', () => golden.legal12(), 'vendor'],

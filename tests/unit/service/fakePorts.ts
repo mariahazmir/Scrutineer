@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import type { IssueData } from '../../../src/adapters/jira';
+import type { IssueData, RemoteLink } from '../../../src/adapters/jira';
 import { createStore, type KeyValueStore } from '../../../src/adapters/store';
 import type { ApprovalInfo, DefinitionOfReady, Settings } from '../../../src/engine/types';
 import type { Ports } from '../../../src/service/ports';
@@ -43,6 +43,11 @@ export interface FakeOptions {
   approvals?: ApprovalInfo[] | null;
   /** Whether the current user is a service desk agent. Default true. */
   isAgent?: boolean;
+  /** Attachment bytes by attachment ID. A missing ID makes the download fail. */
+  files?: Record<string, Uint8Array>;
+  remoteLinks?: RemoteLink[];
+  /** Confluence page text lengths by page ID; null means missing or hidden. */
+  pages?: Record<string, number | null>;
   /** Successive values returned by now(). The last one repeats. */
   times?: string[];
 }
@@ -67,6 +72,14 @@ export async function fakePorts(options: FakeOptions = {}) {
       return { ...issue, fields };
     }),
     getApprovals: vi.fn(async () => (options.approvals === undefined ? [] : options.approvals)),
+    downloadAttachment: vi.fn(async (id: string) => {
+      const bytes = options.files?.[id];
+      if (!bytes) throw new Error(`no file ${id}`);
+      return bytes;
+    }),
+    getRemoteLinks: vi.fn(async () => options.remoteLinks ?? []),
+    getSiteUrl: vi.fn(async () => 'https://one-atlas-antp.atlassian.net'),
+    getPageContentLength: vi.fn(async (id: string) => options.pages?.[id] ?? null),
     setIssueProperty: vi.fn(async () => {}),
     hasProjectPermission: vi.fn(async () => options.isAgent ?? true),
     addInternalComment: vi.fn(async () => 'servicedesk' as const),

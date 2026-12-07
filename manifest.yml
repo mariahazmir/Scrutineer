@@ -71,6 +71,8 @@ permissions:
     - storage:app
     # Display names for "Overridden by" in the panel (FR-031).
     - read:jira-user
+    # Length of linked Confluence pages for the linked-page check (FR-016, research R9).
+    - read:page:confluence
   # Atlaskit injects its component styles at runtime; Custom UI's CSP blocks that without this.
   content:
     styles:
