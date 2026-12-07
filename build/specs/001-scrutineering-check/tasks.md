@@ -185,16 +185,16 @@ from the 15-day build plan. **Feature freeze: 2026-12-18** (Constitution VII).
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T066 [P] [US4] Tests for `shouldRun(event, settings)` (status changed to readyStatusId → true; other field changes, a different status or another project → false) in tests/unit/triggers/shouldRun.test.ts
-- [ ] T067 [P] [US4] Tests for the internal comment formatter (matches the contracts/resolvers.md example and ends with the process-only line) in tests/unit/service/format.test.ts
+- [x] T066 [P] [US4] Tests for `shouldRun(event, settings)` (status changed to readyStatusId → true; other field changes, a different status or another project → false) in tests/unit/triggers/shouldRun.test.ts
+- [x] T067 [P] [US4] Tests for the internal comment formatter (matches the contracts/resolvers.md example and ends with the process-only line) in tests/unit/service/format.test.ts
 
 ### Implementation for User Story 4
 
-- [ ] T068 [P] [US4] Implement `formatInternalComment(result)` in src/service/format.ts
-- [ ] T069 [P] [US4] Implement `addInternalComment` (servicedeskapi `public:false`, with a Jira-comment `sd.public.comment` fallback per research R11) in src/adapters/jsm.ts
-- [ ] T070 [US4] Implement `shouldRun` and the trigger handler (runs `runCheck(issueId,"auto",null,{persist:true})` as the app, and comments only when `overall = attention`) in src/triggers/onIssueUpdated.ts
-- [ ] T071 [US4] Register the `trigger` module `on-issue-updated` on `avi:jira:updated:issue` with `filter.ignoreSelf: true` in manifest.yml (research R5)
-- [ ] T072 [US4] Deploy and run quickstart V9–V10. Note the observed trigger delay in docs/DEV.md
+- [x] T068 [P] [US4] Implement `formatInternalComment(result)` in src/service/format.ts
+- [x] T069 [P] [US4] Implement `addInternalComment` (servicedeskapi `public:false`, with a Jira-comment `sd.public.comment` fallback per research R11) in src/adapters/jsm.ts
+- [x] T070 [US4] Implement `shouldRun` and the trigger handler (runs `runCheck(issueId,"auto",null,{persist:true})` as the app, and comments only when `overall = attention`) in src/triggers/onIssueUpdated.ts
+- [x] T071 [US4] Register the `trigger` module `on-issue-updated` on `avi:jira:updated:issue` with `filter.ignoreSelf: true` in manifest.yml (research R5)
+- [x] T072 [US4] Deploy and run quickstart V9–V10. Note the observed trigger delay in docs/DEV.md
 
 **Checkpoint**: The check is part of the workflow. The manual run is still the dependable demo path.
 

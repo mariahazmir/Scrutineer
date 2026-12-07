@@ -33,7 +33,7 @@ Forge Rovo/MCP modules are still changing.
 ## R3. JQL search on results (FR-023)
 
 - **Decision**: Write issue property `scrutineer.readiness` = `{ "state": "ready" | "attention" |
-  "no-definition", "flags": <number>, "checkedAt": "<ISO datetime with offset>" }`. Index it with
+  "no-definition", "flags": <number>, "checkedAt": "<YYYY-MM-DDTHH:mm:ss+00:00, no milliseconds: Jira does not index other forms>" }`. Index it with
   a `jira:entityProperty` module: `state` as **string** (alias `scrutineerState`), `flags` as
   **number** (alias `scrutineerFlags`), `checkedAt` as **date** (alias `scrutineerCheckedAt`).
 - **Rationale**: Community reports say bare scalar properties are not indexed, so values must

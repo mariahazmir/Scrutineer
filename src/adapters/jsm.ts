@@ -112,3 +112,43 @@ export async function listServiceDesks(as: As = 'user'): Promise<ServiceDeskInfo
   }
   return desks;
 }
+
+/** Atlassian Document Format for plain text: one paragraph, lines joined by hard breaks. */
+export function plainTextToAdf(text: string) {
+  const content: unknown[] = [];
+  text.split('\n').forEach((line, i) => {
+    if (i > 0) content.push({ type: 'hardBreak' });
+    if (line !== '') content.push({ type: 'text', text: line });
+  });
+  return { type: 'doc', version: 1, content: [{ type: 'paragraph', content }] };
+}
+
+/**
+ * Add an internal (agent-only) comment (research R11, FR-022). Uses the JSM API with
+ * `public: false`. If that is refused, falls back to a Jira comment marked internal with the
+ * `sd.public.comment` property. Returns which route worked.
+ */
+export async function addInternalComment(
+  issueIdOrKey: string,
+  body: string,
+  as: As = 'app',
+): Promise<'servicedesk' | 'jira'> {
+  try {
+    await requestJira(as, route`/rest/servicedeskapi/request/${issueIdOrKey}/comment`, {
+      method: 'POST',
+      body: { body, public: false },
+    });
+    return 'servicedesk';
+  } catch (error) {
+    if (!(error instanceof AppError) || error.code === 'UPSTREAM') throw error;
+    console.warn(`JSM comment refused (${error.code}); using a Jira internal comment instead`);
+  }
+  await requestJira(as, route`/rest/api/3/issue/${issueIdOrKey}/comment`, {
+    method: 'POST',
+    body: {
+      body: plainTextToAdf(body),
+      properties: [{ key: 'sd.public.comment', value: { internal: true } }],
+    },
+  });
+  return 'jira';
+}

@@ -4,7 +4,12 @@ vi.mock('@forge/kvs', () => ({ kvs: {} }));
 vi.mock('@forge/api', () => ({ default: {}, route: () => '' }));
 
 import type { CheckConfig, DefinitionOfReady, ReadinessResult } from '../../../src/engine/types';
-import { persistResult, READINESS_PROPERTY, runCheck } from '../../../src/service/runCheck';
+import {
+  jqlDateTime,
+  persistResult,
+  READINESS_PROPERTY,
+  runCheck,
+} from '../../../src/service/runCheck';
 import { referencedFields, needsJsmApprovals } from '../../../src/service/snapshot';
 import { todayIn } from '../../../src/service/time';
 import { ENGINE_VERSION } from '../../../src/version';
@@ -140,7 +145,7 @@ describe('runCheck', () => {
     expect(ports.setIssueProperty).toHaveBeenCalledWith(
       '10012',
       READINESS_PROPERTY,
-      { state: 'no-definition', flags: 0, checkedAt: r.runAt },
+      { state: 'no-definition', flags: 0, checkedAt: jqlDateTime(r.runAt) },
       'app',
     );
   });
@@ -169,7 +174,7 @@ describe('runCheck', () => {
       '10012',
       READINESS_PROPERTY,
       // Counterparty empty and no finance approval: two flags.
-      { state: 'attention', flags: 2, checkedAt: '2026-12-10T02:00:00.000Z' },
+      { state: 'attention', flags: 2, checkedAt: '2026-12-10T02:00:00+00:00' },
       'app',
     );
   });
@@ -204,7 +209,7 @@ describe('persistResult (data-model.md ResultHistory and the overlapping-run rul
     expect(ports.setIssueProperty).toHaveBeenCalledWith(
       '10012',
       READINESS_PROPERTY,
-      { state: 'ready', flags: 0, checkedAt: newer },
+      { state: 'ready', flags: 0, checkedAt: jqlDateTime(newer) },
       'app',
     );
   });
@@ -276,5 +281,12 @@ describe('version', () => {
       version: string;
     };
     expect(ENGINE_VERSION).toBe(pkg.version);
+  });
+});
+
+describe('jqlDateTime', () => {
+  it('drops milliseconds and writes UTC as +00:00, the format Jira indexes', () => {
+    expect(jqlDateTime('2026-12-07T10:46:27.911Z')).toBe('2026-12-07T10:46:27+00:00');
+    expect(jqlDateTime('2026-12-07T18:46:27.000+08:00')).toBe('2026-12-07T10:46:27+00:00');
   });
 });

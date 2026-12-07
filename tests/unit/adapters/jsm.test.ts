@@ -9,7 +9,13 @@ vi.mock('@forge/api', () => ({
 }));
 vi.mock('../../../src/adapters/jira', () => ({ requestJira }));
 
-import { getRequest, listRequestTypes, listServiceDesks } from '../../../src/adapters/jsm';
+import {
+  addInternalComment,
+  getRequest,
+  listRequestTypes,
+  listServiceDesks,
+  plainTextToAdf,
+} from '../../../src/adapters/jsm';
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -88,5 +94,55 @@ describe('listServiceDesks', () => {
       'user',
       '/rest/servicedeskapi/servicedesk?start=1&limit=50',
     );
+  });
+});
+
+describe('addInternalComment', () => {
+  it('posts a non-public JSM comment as the app', async () => {
+    requestJira.mockResolvedValue({ id: '1' });
+    expect(await addInternalComment('10012', 'Hello')).toBe('servicedesk');
+    expect(requestJira).toHaveBeenCalledWith('app', '/rest/servicedeskapi/request/10012/comment', {
+      method: 'POST',
+      body: { body: 'Hello', public: false },
+    });
+  });
+
+  it('falls back to a Jira comment marked internal when JSM refuses', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    requestJira.mockRejectedValueOnce(new AppError('FORBIDDEN', 'no')).mockResolvedValueOnce({});
+    expect(await addInternalComment('10012', 'A\nB')).toBe('jira');
+    expect(requestJira).toHaveBeenLastCalledWith('app', '/rest/api/3/issue/10012/comment', {
+      method: 'POST',
+      body: {
+        body: plainTextToAdf('A\nB'),
+        properties: [{ key: 'sd.public.comment', value: { internal: true } }],
+      },
+    });
+    warn.mockRestore();
+  });
+
+  it('passes on upstream errors without a fallback', async () => {
+    requestJira.mockRejectedValueOnce(new AppError('UPSTREAM', 'down'));
+    await expect(addInternalComment('10012', 'x')).rejects.toMatchObject({ code: 'UPSTREAM' });
+    expect(requestJira).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('plainTextToAdf', () => {
+  it('keeps each line, joined by hard breaks', () => {
+    expect(plainTextToAdf('A\nB')).toEqual({
+      type: 'doc',
+      version: 1,
+      content: [
+        {
+          type: 'paragraph',
+          content: [
+            { type: 'text', text: 'A' },
+            { type: 'hardBreak' },
+            { type: 'text', text: 'B' },
+          ],
+        },
+      ],
+    });
   });
 });

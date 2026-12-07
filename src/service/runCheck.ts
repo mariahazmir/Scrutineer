@@ -13,6 +13,15 @@ import { buildSnapshot } from './snapshot';
 
 export const READINESS_PROPERTY = 'scrutineer.readiness';
 
+/**
+ * The JQL date format for `checkedAt`. Tested on the dev site: Jira's `date` index takes
+ * `2026-12-07T10:46:27+00:00` but silently skips milliseconds or a `Z`, so the property would
+ * never match `scrutineerCheckedAt >= -1d`. The stored result keeps its full runAt.
+ */
+export function jqlDateTime(iso: string): string {
+  return new Date(iso).toISOString().replace(/\.\d{3}Z$/, '+00:00');
+}
+
 export const NOT_CONFIGURED_MESSAGE =
   'Scrutineer is not set up yet. Ask a Jira administrator to configure it.';
 
@@ -96,7 +105,7 @@ export async function persistResult(result: ReadinessResult, ports: Ports): Prom
     const summary: ReadinessSummary = {
       state: result.overall,
       flags: result.flagCount,
-      checkedAt: result.runAt,
+      checkedAt: jqlDateTime(result.runAt),
     };
     // As the app: preparers may lack edit permission, and the property is Scrutineer's own.
     await ports.setIssueProperty(result.issueId, READINESS_PROPERTY, summary, 'app');

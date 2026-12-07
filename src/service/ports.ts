@@ -9,7 +9,7 @@ import {
   type As,
   type IssueData,
 } from '../adapters/jira';
-import { getApprovals, getRequest } from '../adapters/jsm';
+import { addInternalComment, getApprovals, getRequest } from '../adapters/jsm';
 import { createStore, type Store } from '../adapters/store';
 import type { ApprovalInfo } from '../engine/types';
 
@@ -21,6 +21,8 @@ export interface Ports {
   setIssueProperty(issueId: string, key: string, value: unknown, as: As): Promise<void>;
   /** Asked as the current user (research R7). */
   hasProjectPermission(projectKey: string, permission: string): Promise<boolean>;
+  /** Agent-only comment after an automatic run with flags (FR-022). */
+  addInternalComment(issueId: string, body: string, as: As): Promise<unknown>;
   /** The only clock in the app. The engine never reads it (Constitution III). */
   now(): Date;
 }
@@ -33,6 +35,7 @@ export function defaultPorts(): Ports {
     getApprovals,
     setIssueProperty,
     hasProjectPermission,
+    addInternalComment,
     now: () => new Date(),
   };
 }

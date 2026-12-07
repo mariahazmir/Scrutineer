@@ -32,11 +32,22 @@ modules:
         - path: checkedAt
           type: date
           searchAlias: scrutineerCheckedAt
+  # Automatic check when a request moves into the ready status (US4, research R5). Filtering
+  # happens in code; ignoreSelf stops our own comment and property writes re-triggering it.
+  trigger:
+    - key: on-issue-updated
+      function: on-issue-updated-fn
+      events:
+        - avi:jira:updated:issue
+      filter:
+        ignoreSelf: true
   function:
     - key: panel-resolver
       handler: index.panelHandler
     - key: admin-resolver
       handler: index.adminHandler
+    - key: on-issue-updated-fn
+      handler: index.issueUpdatedHandler
 resources:
   - key: admin
     path: ui/admin/dist
@@ -55,6 +66,8 @@ permissions:
     - read:jira-work
     - write:jira-work
     - read:servicedesk-request
+    # Internal (agent-only) comment after an automatic run with flags (FR-022, research R11).
+    - write:servicedesk-request
     - storage:app
     # Display names for "Overridden by" in the panel (FR-031).
     - read:jira-user

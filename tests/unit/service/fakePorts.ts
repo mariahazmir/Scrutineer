@@ -69,6 +69,7 @@ export async function fakePorts(options: FakeOptions = {}) {
     getApprovals: vi.fn(async () => (options.approvals === undefined ? [] : options.approvals)),
     setIssueProperty: vi.fn(async () => {}),
     hasProjectPermission: vi.fn(async () => options.isAgent ?? true),
+    addInternalComment: vi.fn(async () => 'servicedesk' as const),
     now: vi.fn(() => new Date(times.length > 1 ? (times.shift() as string) : (times[0] as string))),
   } satisfies Ports;
   return { ports, kv, store };
