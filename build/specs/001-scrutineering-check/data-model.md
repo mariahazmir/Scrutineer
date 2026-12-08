@@ -68,7 +68,7 @@ list them without scanning.
 | `linkedPage` | `minContentChars: number` (default 200) |
 | `placeholderScan` | `extraPatterns?: string[]` |
 | `partyNameMatch` | `fieldId: string` |
-| `signatureBlock` | `markers: string[]` (default `["signature", "signed by", "executed by"]`) |
+| `signatureBlock` | `markers: string[]` (default `["signature", "signed by", "signed for and on behalf of", "executed by"]`; the UK form was added 8 Dec after the dev-site drafts were missed) |
 | `routingHint` | `highRisk: boolean`, `valueFieldId?`, `threshold?`, `suggestion: string` |
 
 ## IssueSnapshot (in memory only, never stored)

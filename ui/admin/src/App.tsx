@@ -2,8 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { Box, Stack, Text, xcss } from '@atlaskit/primitives';
 import SectionMessage from '@atlaskit/section-message';
 import Spinner from '@atlaskit/spinner';
+import Tabs, { Tab, TabList, TabPanel } from '@atlaskit/tabs';
 import { call, errorOf, type ApiError } from './api';
 import { DefinitionEditor } from './components/DefinitionEditor';
+import { InsightsTab } from './components/InsightsTab';
 import { PresetDialog } from './components/PresetDialog';
 import { RequestTypeList } from './components/RequestTypeList';
 import { SettingsSection } from './components/SettingsSection';
@@ -16,6 +18,8 @@ const pageStyles = xcss({
   paddingBlock: 'space.100',
   paddingInline: 'space.0',
 });
+
+const tabPanelStyles = xcss({ paddingBlockStart: 'space.200', width: '100%' });
 
 /** The Scrutineer admin page (US3): settings, then each request type's definition of ready. */
 export default function App() {
@@ -76,52 +80,69 @@ export default function App() {
           </Text>
         </Stack>
 
-        <SettingsSection state={state} onSaved={load} />
+        {!state.settings && <SettingsSection state={state} onSaved={load} />}
 
         {state.settings && (
-          <>
-            {notice && (
-              <SectionMessage appearance="success">
-                <Text as="p" role="status">
-                  {notice}
-                </Text>
-              </SectionMessage>
-            )}
-            <RequestTypeList
-              requestTypes={state.requestTypes}
-              selectedId={selectedId}
-              onEdit={(row) => {
-                setNotice(null);
-                setPanel({ kind: 'edit', row });
-              }}
-              onPreset={(row) => {
-                setNotice(null);
-                setPanel({ kind: 'preset', row });
-              }}
-            />
-            {panel?.kind === 'edit' && (
-              <DefinitionEditor
-                key={panel.row.id}
-                row={panel.row}
-                onClose={() => setPanel(null)}
-                onSaved={load}
-              />
-            )}
-            {panel?.kind === 'preset' && (
-              <PresetDialog
-                key={panel.row.id}
-                presets={presets}
-                requestTypes={state.requestTypes}
-                initialRequestTypeId={panel.row.id}
-                onClose={() => setPanel(null)}
-                onApplied={async (row) => {
-                  await load();
-                  setNotice(`Preset applied to ${row.name}. Review the checks below.`);
-                  setPanel({ kind: 'edit', row });
-                }}
-              />
-            )}
-          </>
+          <Tabs id="scrutineer-admin-tabs">
+            <TabList>
+              <Tab>Setup</Tab>
+              <Tab>Insights</Tab>
+            </TabList>
+            <TabPanel>
+              <Box xcss={tabPanelStyles}>
+                <Stack space="space.300">
+                  <SettingsSection state={state} onSaved={load} />
+                  {notice && (
+                    <SectionMessage appearance="success">
+                      <Text as="p" role="status">
+                        {notice}
+                      </Text>
+                    </SectionMessage>
+                  )}
+                  <RequestTypeList
+                    requestTypes={state.requestTypes}
+                    selectedId={selectedId}
+                    onEdit={(row) => {
+                      setNotice(null);
+                      setPanel({ kind: 'edit', row });
+                    }}
+                    onPreset={(row) => {
+                      setNotice(null);
+                      setPanel({ kind: 'preset', row });
+                    }}
+                  />
+                  {panel?.kind === 'edit' && (
+                    <DefinitionEditor
+                      key={panel.row.id}
+                      row={panel.row}
+                      onClose={() => setPanel(null)}
+                      onSaved={load}
+                    />
+                  )}
+                  {panel?.kind === 'preset' && (
+                    <PresetDialog
+                      key={panel.row.id}
+                      presets={presets}
+                      requestTypes={state.requestTypes}
+                      initialRequestTypeId={panel.row.id}
+                      onClose={() => setPanel(null)}
+                      onApplied={async (row) => {
+                        await load();
+                        setNotice(`Preset applied to ${row.name}. Review the checks below.`);
+                        setPanel({ kind: 'edit', row });
+                      }}
+                    />
+                  )}
+                </Stack>
+              </Box>
+            </TabPanel>
+            <TabPanel>
+              <Box xcss={tabPanelStyles}>
+                {/* Mounted only while selected, so insights load when the tab is opened. */}
+                <InsightsTab />
+              </Box>
+            </TabPanel>
+          </Tabs>
         )}
       </Stack>
     </Box>

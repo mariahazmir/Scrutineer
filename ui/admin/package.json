@@ -10,6 +10,7 @@
   "dependencies": {
     "@atlaskit/button": "^25.8.6",
     "@atlaskit/css-reset": "^8.4.10",
+    "@atlaskit/dynamic-table": "^19.3.10",
     "@atlaskit/form": "^18.3.5",
     "@atlaskit/heading": "^8.0.1",
     "@atlaskit/icon": "^38.3.0",
@@ -18,6 +19,7 @@
     "@atlaskit/section-message": "^10.3.1",
     "@atlaskit/select": "^23.3.5",
     "@atlaskit/spinner": "^20.4.4",
+    "@atlaskit/tabs": "^21.3.2",
     "@atlaskit/textarea": "^11.0.1",
     "@atlaskit/textfield": "^11.0.1",
     "@atlaskit/toggle": "^17.3.7",

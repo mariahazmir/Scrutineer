@@ -9,6 +9,7 @@ import { HISTORY_MAX } from '../engine/types';
 import { AppError } from '../errors';
 import { ENGINE_VERSION } from '../version';
 import { defaultPorts, type Ports } from './ports';
+import { recordRun } from './insights';
 import { buildSnapshot } from './snapshot';
 
 export const READINESS_PROPERTY = 'scrutineer.readiness';
@@ -74,6 +75,8 @@ export async function runCheck(
 
   if (!args.persist) return { result, saved: false };
   const saved = await persistResult(result, ports);
+  // Every saved run counts towards insights, even one an overlapping newer run outranks.
+  await recordRun(ports.store, snapshot.today, snapshot.requestTypeId, result);
   return { result, saved };
 }
 

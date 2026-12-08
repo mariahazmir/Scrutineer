@@ -10,6 +10,7 @@ import type {
   AdminState,
   ApplyPresetPayload,
   DefinitionResponse,
+  InsightsResponse,
   PresetSummary,
   SettingsPayload,
 } from '../contracts/admin';
@@ -27,6 +28,8 @@ import {
 } from '../engine/types';
 import { validateDefinition, validateSettings } from '../engine/validate';
 import { AppError, type ValidationDetail } from '../errors';
+import { INSIGHT_DAYS, INSIGHT_SLOTS, sumBuckets, windowFor } from './insights';
+import { todayIn } from './time';
 
 export const ADMIN_PERMISSION = 'ADMINISTER';
 
@@ -319,4 +322,44 @@ export async function applyPreset(
   if (details.length > 0) throw invalid(details);
   const definition = await store(built.definition, by, ports);
   return { definition };
+}
+
+// ---------------------------------------------------------------------------
+// Insights (US7, stretch)
+// ---------------------------------------------------------------------------
+
+export async function getInsights(ports: AdminPorts): Promise<InsightsResponse> {
+  await requireAdmin(ports);
+  const settings = await requireSettings(ports);
+  const today = todayIn(ports.now(), settings.timeZone);
+  const slots = Array.from({ length: INSIGHT_SLOTS }, (_, slot) => slot);
+  const [buckets, types] = await Promise.all([
+    Promise.all(slots.map((slot) => ports.store.getInsightBucket(slot))),
+    ports.listRequestTypes(settings.serviceDeskId).catch(() => []),
+  ]);
+  const totals = sumBuckets(buckets, today);
+
+  // A request type removed from Jira keeps its counts under its definition's name, or its ID.
+  const names = new Map(types.map((t) => [t.id, t.name]));
+  const unknown = [
+    ...new Set([...Object.keys(totals.types), ...totals.checks.map((c) => c.requestTypeId)]),
+  ].filter((id) => !names.has(id));
+  for (const id of unknown) {
+    const def = await ports.store.getDefinition(id).catch(() => undefined);
+    names.set(id, def?.name ?? `Request type ${id}`);
+  }
+  const nameOf = (id: string) => names.get(id) ?? `Request type ${id}`;
+
+  const byRequestType = Object.entries(totals.types)
+    .map(([id, t]) => ({ id, name: nameOf(id), runs: t.runs, flagged: t.flagged }))
+    .sort((a, b) => b.runs - a.runs || a.name.localeCompare(b.name));
+  const byCheck = totals.checks
+    .map((c) => ({ ...c, requestTypeName: nameOf(c.requestTypeId) }))
+    .sort(
+      (a, b) =>
+        b.flags - a.flags ||
+        a.requestTypeName.localeCompare(b.requestTypeName) ||
+        a.title.localeCompare(b.title),
+    );
+  return { days: INSIGHT_DAYS, ...windowFor(today), byRequestType, byCheck };
 }

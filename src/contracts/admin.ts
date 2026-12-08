@@ -62,3 +62,22 @@ export interface ApplyPresetPayload {
   requestTypeId: string;
   fieldMap: Record<string, string>;
 }
+
+/** `getInsights` (US7, stretch): counts for the last 30 days, never by person (FR-071). */
+export interface InsightsResponse {
+  days: number;
+  /** YYYY-MM-DD, in the configured time zone. */
+  from: string;
+  to: string;
+  /** `flagged` = runs that needed attention. Most runs first. */
+  byRequestType: { id: string; name: string; runs: number; flagged: number }[];
+  /** `flags` = runs in which the check flagged, overridden or not. Most flags first. */
+  byCheck: {
+    requestTypeId: string;
+    requestTypeName: string;
+    checkId: string;
+    title: string;
+    runs: number;
+    flags: number;
+  }[];
+}

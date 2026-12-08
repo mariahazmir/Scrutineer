@@ -16,7 +16,10 @@ const OUTCOME_LABEL: Record<Outcome, string> = {
   overridden: 'Overridden',
 };
 
-function OutcomeIcon({ outcome }: { outcome: Outcome }) {
+function OutcomeIcon({ outcome, suggestion }: { outcome: Outcome; suggestion: boolean }) {
+  if (suggestion) {
+    return <StatusInformationIcon label="Suggestion" color={token('color.icon.information')} />;
+  }
   const label = OUTCOME_LABEL[outcome];
   switch (outcome) {
     case 'pass':
@@ -68,65 +71,75 @@ export function CheckList({ outcomes, ...actions }: Props) {
   if (outcomes.length === 0) return null;
   return (
     <Stack as="ul" xcss={xcss({ padding: 'space.0', margin: 'space.0' })}>
-      {outcomes.map((o) => (
-        <Box as="li" key={o.checkId} xcss={rowStyles}>
-          <Inline space="space.100" alignBlock="start">
-            <Box xcss={iconStyles}>
-              <OutcomeIcon outcome={o.outcome} />
-            </Box>
-            <Stack space="space.050" grow="fill">
-              <Inline space="space.100" alignBlock="center" shouldWrap>
-                <Text weight="semibold">{o.title}</Text>
-                {o.owedBy && (o.outcome === 'flag' || o.outcome === 'overridden') && (
-                  <Lozenge appearance="moved">Owed by {o.owedBy}</Lozenge>
+      {outcomes.map((o) => {
+        // A routing hint that applies (FR-020): information only, never a flag.
+        const suggestion = o.info && o.outcome === 'pass';
+        return (
+          <Box as="li" key={o.checkId} xcss={rowStyles}>
+            <Inline space="space.100" alignBlock="start">
+              <Box xcss={iconStyles}>
+                <OutcomeIcon outcome={o.outcome} suggestion={suggestion} />
+              </Box>
+              <Stack space="space.050" grow="fill">
+                <Inline space="space.100" alignBlock="center" shouldWrap>
+                  <Text weight="semibold">{o.title}</Text>
+                  {o.owedBy && (o.outcome === 'flag' || o.outcome === 'overridden') && (
+                    <Lozenge appearance="moved">Owed by {o.owedBy}</Lozenge>
+                  )}
+                  {o.outcome === 'overridden' && <Lozenge appearance="new">Overridden</Lozenge>}
+                  {o.outcome === 'na' && <Lozenge>N/A</Lozenge>}
+                  {suggestion && <Lozenge appearance="inprogress">Suggestion</Lozenge>}
+                </Inline>
+                <Text color={o.outcome === 'na' ? 'color.text.subtle' : 'color.text'}>
+                  {o.reason}
+                </Text>
+                {suggestion && (
+                  <Text size="small" color="color.text.subtle">
+                    Information only. A person decides; nothing is reassigned.
+                  </Text>
                 )}
-                {o.outcome === 'overridden' && <Lozenge appearance="new">Overridden</Lozenge>}
-                {o.outcome === 'na' && <Lozenge>N/A</Lozenge>}
-              </Inline>
-              <Text color={o.outcome === 'na' ? 'color.text.subtle' : 'color.text'}>
-                {o.reason}
-              </Text>
-              {o.evidence && (
-                <Text size="small">
-                  <Box as="span" xcss={evidenceStyles}>
-                    {o.evidence}
+                {o.evidence && (
+                  <Text size="small">
+                    <Box as="span" xcss={evidenceStyles}>
+                      {o.evidence}
+                    </Box>
+                  </Text>
+                )}
+                {o.outcome === 'flag' && o.fixHint && (
+                  <Text size="small" color="color.text.subtle">
+                    How to fix: {o.fixHint}
+                  </Text>
+                )}
+                {o.outcome === 'overridden' && o.override && (
+                  <OverrideDetails outcome={o} actions={actions} />
+                )}
+                {o.outcome === 'flag' && actions.canOverride && editing !== o.checkId && (
+                  <Box>
+                    <Button
+                      appearance="subtle"
+                      spacing="compact"
+                      onClick={() => setEditing(o.checkId)}
+                    >
+                      Override…
+                    </Button>
                   </Box>
-                </Text>
-              )}
-              {o.outcome === 'flag' && o.fixHint && (
-                <Text size="small" color="color.text.subtle">
-                  How to fix: {o.fixHint}
-                </Text>
-              )}
-              {o.outcome === 'overridden' && o.override && (
-                <OverrideDetails outcome={o} actions={actions} />
-              )}
-              {o.outcome === 'flag' && actions.canOverride && editing !== o.checkId && (
-                <Box>
-                  <Button
-                    appearance="subtle"
-                    spacing="compact"
-                    onClick={() => setEditing(o.checkId)}
-                  >
-                    Override…
-                  </Button>
-                </Box>
-              )}
-              {o.outcome === 'flag' && editing === o.checkId && (
-                <OverrideForm
-                  checkTitle={o.title}
-                  onCancel={() => setEditing(null)}
-                  onSubmit={async (note) => {
-                    const error = await actions.onOverride(o.checkId, note);
-                    if (!error) setEditing(null);
-                    return error;
-                  }}
-                />
-              )}
-            </Stack>
-          </Inline>
-        </Box>
-      ))}
+                )}
+                {o.outcome === 'flag' && editing === o.checkId && (
+                  <OverrideForm
+                    checkTitle={o.title}
+                    onCancel={() => setEditing(null)}
+                    onSubmit={async (note) => {
+                      const error = await actions.onOverride(o.checkId, note);
+                      if (!error) setEditing(null);
+                      return error;
+                    }}
+                  />
+                )}
+              </Stack>
+            </Inline>
+          </Box>
+        );
+      })}
     </Stack>
   );
 }

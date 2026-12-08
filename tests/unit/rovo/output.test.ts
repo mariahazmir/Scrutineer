@@ -122,6 +122,15 @@ describe('toRovoOutput', () => {
     );
   });
 
+  it('leaves out a routing hint that does not apply', () => {
+    const none = result([
+      outcome({ title: 'Routing', type: 'routingHint', info: true, outcome: 'na', reason: 'No suggestion.' }),
+    ]);
+    const out = toRovoOutput(none, context);
+    expect(out.info).toEqual([]);
+    expect(out.notApplicable).toEqual([]);
+  });
+
   it('shows "someone" when an overrider’s name is unknown', () => {
     const out = toRovoOutput(r, { ...context, names: {} });
     expect(out.overridden[0]?.by).toBe('someone');

@@ -55,6 +55,14 @@ modules:
       actions:
         - run-scrutineering-check
         - explain-definition-of-ready
+  # The same read-only check as an MCP tool for external AI clients (FR-065, research R14,
+  # Preview). A site admin must turn the tools on; clients connect with OAuth at
+  # https://mcp.atlassian.com/forge/75d391fc-a296-4f17-a6e6-11d61c225e98 and act as that user.
+  rovo:mcp:
+    - key: scrutineer-mcp
+      name: Scrutineer
+      tools:
+        - run-scrutineering-check
   action:
     - key: run-scrutineering-check
       name: Run scrutineering check
@@ -69,7 +77,7 @@ modules:
           title: Issue key
           type: string
           required: false
-          description: The Jira issue key, for example CLSD-8. Leave empty to use the issue the user is viewing.
+          description: The Jira issue key, for example CLSD-8. Inside Jira it may be left empty to use the issue the user is viewing; MCP clients must give it.
     - key: explain-definition-of-ready
       name: Explain definition of ready
       function: explain-dor-fn
@@ -114,6 +122,16 @@ app:
   runtime:
     name: nodejs24.x
   id: ari:cloud:ecosystem::app/75d391fc-a296-4f17-a6e6-11d61c225e98
+  # Required for rovo:mcp apps from 5 Jan 2027 (research R14). tag ≤ 8, description ≤ 100,
+  # keywords ≤ 50 characters combined.
+  rovo:
+    tag: scrutnr
+    description: Checks whether legal requests in Jira Service Management are ready for lawyer review.
+    keywords:
+      - legal
+      - readiness
+      - contract
+      - intake
 permissions:
   scopes:
     - read:jira-work

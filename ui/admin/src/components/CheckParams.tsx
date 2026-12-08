@@ -242,7 +242,11 @@ export function CheckParams({ check, fields, error, onChange }: Props) {
             error={error('suggestion')}
             placeholder="Route to senior counsel."
           />
-          <LabeledField label="Marks the request as high risk" error={error('highRisk')}>
+          <LabeledField
+            label="Always suggest: this request type is high risk"
+            error={error('highRisk')}
+            help="Or leave this off and suggest only when the value below is above a threshold."
+          >
             {({ inputId, describedBy }) => (
               <Toggle
                 id={inputId}

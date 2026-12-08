@@ -11,6 +11,7 @@ import {
   deleteDefinition,
   getAdminState,
   getDefinition,
+  getInsights,
   listPresets,
   saveDefinition,
   saveSettings,
@@ -67,6 +68,11 @@ resolver.define(
   withEnvelope(({ context, payload }: Req<Partial<ApplyPresetPayload>>) =>
     applyPreset(payload, accountFrom(context), defaultAdminPorts()),
   ),
+);
+
+resolver.define(
+  'getInsights',
+  withEnvelope(() => getInsights(defaultAdminPorts())),
 );
 
 export const handler = resolver.getDefinitions();

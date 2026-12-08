@@ -115,7 +115,7 @@ const TEMPLATES: { [T in CheckType]: Omit<Extract<CheckConfig, { type: T }>, 'id
     owedBy: 'Preparer',
     fixHint: 'Add a signature block to the draft.',
     enabled: true,
-    params: { markers: ['Signature', 'Signed by'] },
+    params: { markers: ['signature', 'signed by', 'signed for and on behalf of', 'executed by'] },
   },
   routingHint: {
     type: 'routingHint',
@@ -135,10 +135,6 @@ export function newCheck(type: CheckType, existing: CheckConfig[]): CheckConfig 
   return structuredClone({ ...TEMPLATES[type], id }) as CheckConfig;
 }
 
-/**
- * Types the engine runs today (src/engine/checks/index.ts). The rest arrive with the document
- * checks and show N/A ("not available yet") until then.
- */
 /** Must match the engine's checkRegistry (src/engine/checks/index.ts). */
 export const AVAILABLE_TYPES: ReadonlySet<CheckType> = new Set<CheckType>([
   'requiredAttachment',
@@ -150,6 +146,8 @@ export const AVAILABLE_TYPES: ReadonlySet<CheckType> = new Set<CheckType>([
   'linkedPage',
   'placeholderScan',
   'partyNameMatch',
+  'signatureBlock',
+  'routingHint',
 ]);
 
 export function typeLabel(type: CheckType): string {

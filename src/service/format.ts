@@ -61,7 +61,10 @@ export function toRovoOutput(result: ReadinessResult, context: RovoContext): Rov
     disclaimer: ROVO_DISCLAIMER,
   };
   for (const o of result.outcomes) {
-    if (o.info) out.info.push(o.reason);
+    // A routing hint that does not apply says nothing to the agent.
+    if (o.info) {
+      if (o.outcome === 'pass') out.info.push(o.reason);
+    }
     else if (o.outcome === 'flag') {
       out.flags.push({
         check: o.title,

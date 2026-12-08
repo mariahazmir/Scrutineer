@@ -252,11 +252,11 @@ from the 15-day build plan. **Feature freeze: 2026-12-18** (Constitution VII).
 
 **Purpose**: Bonus value. Skip all of it rather than work past the freeze (Constitution VII).
 
-- [ ] T089 [P] [US7] Tests and implementation for routingHint (`info: true`, never counted, nothing reassigned) in tests/unit/engine/routingHint.test.ts and src/engine/checks/routingHint.ts
-- [ ] T090 [P] [US6] Tests and implementation for signatureBlock (FR-019) in tests/unit/engine/signatureBlock.test.ts and src/engine/checks/signatureBlock.ts
-- [ ] T091 [US7] Keep 30-day KVS counters by request type and check (never by person, FR-071), updated in src/service/runCheck.ts. Add the `getInsights` resolver in src/resolvers/admin.ts
-- [ ] T092 [US7] Build an Insights tab with counts by request type and check in ui/admin/src/components/InsightsTab.tsx
-- [ ] T093 [US5] Add the `rovo:mcp` module `scrutineer-mcp` with `tools: [run-scrutineering-check]` and the required `app.rovo` metadata in manifest.yml. Write docs/skill.md (research R14). Test it from an MCP client after the site admin turns it on
+- [x] T089 [P] [US7] Tests and implementation for routingHint (`info: true`, never counted, nothing reassigned) in tests/unit/engine/routingHint.test.ts and src/engine/checks/routingHint.ts
+- [x] T090 [P] [US6] Tests and implementation for signatureBlock (FR-019) in tests/unit/engine/signatureBlock.test.ts and src/engine/checks/signatureBlock.ts
+- [x] T091 [US7] Keep 30-day KVS counters by request type and check (never by person, FR-071), updated in src/service/runCheck.ts. Add the `getInsights` resolver in src/resolvers/admin.ts
+- [x] T092 [US7] Build an Insights tab with counts by request type and check in ui/admin/src/components/InsightsTab.tsx
+- [x] T093 [US5] Add the `rovo:mcp` module `scrutineer-mcp` with `tools: [run-scrutineering-check]` and the required `app.rovo` metadata in manifest.yml. Write docs/skill.md (research R14). Test it from an MCP client after the site admin turns it on
 
 ---
 

@@ -8,11 +8,13 @@ import { placeholderScan } from './placeholderScan';
 import { requiredAttachment } from './requiredAttachment';
 import { requiredField } from './requiredField';
 import { reviewerAssigned } from './reviewerAssigned';
+import { routingHint } from './routingHint';
+import { signatureBlock } from './signatureBlock';
 
 /**
  * The check registry: one implementation per CheckType, each in its own file in this folder.
  * Checks are registered story by story (tasks.md): C-1..C-5 in Phase 3 (T034), document
- * checks (C-6..C-9) in Phase 7. A type with no entry here evaluates to N/A ("not available yet").
+ * checks (C-6..C-9) in Phase 7, signatureBlock and routingHint in Phase 9 (stretch). A type with no entry here evaluates to N/A ("not available yet").
  */
 export const checkRegistry: CheckRegistry = {
   requiredAttachment,
@@ -24,4 +26,6 @@ export const checkRegistry: CheckRegistry = {
   linkedPage,
   placeholderScan,
   partyNameMatch,
+  signatureBlock,
+  routingHint,
 };

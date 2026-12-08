@@ -13,6 +13,7 @@ export type {
   AdminState,
   DefinitionResponse,
   FieldOption,
+  InsightsResponse,
   PresetSummary,
   ProjectOption,
   RequestTypeRow,

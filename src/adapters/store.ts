@@ -4,6 +4,7 @@
  */
 import { kvs } from '@forge/kvs';
 import type { DefinitionOfReady, Override, ReadinessResult, Settings } from '../engine/types';
+import type { InsightBucket } from '../service/insights';
 
 /** The subset of the KVS client the store needs, so tests can pass an in-memory fake. */
 export interface KeyValueStore {
@@ -30,6 +31,11 @@ export const keys = {
     if (!CHECK_ID.test(checkId))
       throw new Error(`checkId must be a lower-case slug, got "${checkId}"`);
     return `override:${requireNumericId('issueId', issueId)}:${checkId}`;
+  },
+  /** One of 31 rotating daily buckets (US7, stretch). */
+  insights: (slot: number) => {
+    if (!Number.isInteger(slot) || slot < 0 || slot > 30) throw new Error(`bad insights slot ${slot}`);
+    return `insights:${slot}`;
   },
 } as const;
 
@@ -80,6 +86,9 @@ export function createStore(kv: KeyValueStore = kvs) {
       );
       return found.filter((o): o is Override => o !== undefined);
     },
+
+    getInsightBucket: (slot: number) => kv.get<InsightBucket>(keys.insights(slot)),
+    putInsightBucket: (slot: number, bucket: InsightBucket) => kv.set(keys.insights(slot), bucket),
   };
 }
 
