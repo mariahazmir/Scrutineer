@@ -111,3 +111,7 @@ forge deploy
 
 Developer notes, decisions and the validation log are in [docs/DEV.md](docs/DEV.md). The
 specification, plan and tasks are in [build/specs/001-scrutineering-check](build/specs/001-scrutineering-check).
+
+## Licence
+
+[MIT](LICENSE)
