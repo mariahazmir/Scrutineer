@@ -23,19 +23,19 @@ interface Props {
   result: ReadinessResult | null;
   running: boolean;
   onRun: () => void;
-  canRun: boolean;
 }
 
 /**
  * Overall result plus the Run button (T040). Ready is green with a check icon and Needs
  * attention is amber with a warning icon and the count, so colour is never the only signal.
  */
-export function ResultHeader({ result, running, onRun, canRun }: Props) {
+export function ResultHeader({ result, running, onRun }: Props) {
   return (
     <Stack space="space.100">
       <Inline space="space.100" alignBlock="center" spread="space-between">
         <Summary result={result} />
-        <Button appearance="primary" onClick={onRun} isLoading={running} isDisabled={!canRun}>
+        {/* Not disabled while running: a disabled button drops keyboard focus. App ignores repeat clicks. */}
+        <Button appearance="primary" onClick={onRun} isLoading={running}>
           {result ? 'Run check again' : 'Run check'}
         </Button>
       </Inline>

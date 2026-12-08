@@ -88,6 +88,7 @@ export function RequestTypeList({ requestTypes, selectedId, onEdit, onPreset }: 
                     <Button
                       spacing="compact"
                       onClick={() => onEdit(row)}
+                      testId={`edit-${row.id}`}
                       aria-label={`${row.definition ? 'Edit' : 'Create'} the definition for ${row.name}`}
                     >
                       {row.definition ? 'Edit' : 'Create'}

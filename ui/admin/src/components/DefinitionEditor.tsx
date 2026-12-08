@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Button, { IconButton } from '@atlaskit/button/new';
 import { ErrorMessage } from '@atlaskit/form';
 import Heading from '@atlaskit/heading';
@@ -79,6 +79,21 @@ export function DefinitionEditor({ row, onClose, onSaved }: Props) {
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [addType, setAddType] = useState<CheckType | undefined>(undefined);
+  // Keyboard focus after a move or remove: rows are keyed by position, so the button that had
+  // focus is re-created and focus would otherwise fall back to the page.
+  const [focusTarget, setFocusTarget] = useState<string | null>(null);
+  const editorRef = useRef<HTMLDivElement>(null);
+  const headingRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!focusTarget) return;
+    const el = editorRef.current?.querySelector<HTMLElement>(`[data-testid="${focusTarget}"]`);
+    (el ?? headingRef.current)?.focus();
+    setFocusTarget(null);
+  }, [focusTarget, draft]);
+  // Opening the editor moves focus to its heading, so keyboard users land where it appeared.
+  useEffect(() => {
+    if (!loading && !loadError) headingRef.current?.focus();
+  }, [loading, loadError]);
 
   useEffect(() => {
     let live = true;
@@ -122,6 +137,12 @@ export function DefinitionEditor({ row, onClose, onSaved }: Props) {
   };
   const move = (index: number, by: -1 | 1) => {
     setMessage(null);
+    const to = index + by;
+    const last = draft.checks.length - 1;
+    // Stay on the same arrow, unless the check reached the end where that arrow is disabled.
+    const atEnd = (by === -1 && to === 0) || (by === 1 && to === last);
+    const dir = (by === -1) !== atEnd ? 'up' : 'down';
+    setFocusTarget(`move-${dir}-${to}`);
     setDraft((d) => {
       const checks = [...d.checks];
       const [item] = checks.splice(index, 1);
@@ -131,6 +152,9 @@ export function DefinitionEditor({ row, onClose, onSaved }: Props) {
   };
   const remove = (index: number) => {
     setMessage(null);
+    // The next row moves into this place; after the last row, go to the one before it.
+    const remaining = draft.checks.length - 1;
+    setFocusTarget(remaining === 0 ? 'none' : `remove-${Math.min(index, remaining - 1)}`);
     setDraft((d) => ({ ...d, checks: d.checks.filter((_, i) => i !== index) }));
   };
   const add = () => {
@@ -207,12 +231,14 @@ export function DefinitionEditor({ row, onClose, onSaved }: Props) {
 
   return (
     <Box xcss={sectionStyles} as="section" aria-label={`Definition of ready for ${row.name}`}>
-      <Stack space="space.200">
+      <Stack space="space.200" ref={editorRef}>
         <Inline spread="space-between" alignBlock="center">
           <Stack space="space.025">
-            <Heading size="medium" as="h2">
-              {row.name}
-            </Heading>
+            <div ref={headingRef} tabIndex={-1} style={{ outlineOffset: 2 }}>
+              <Heading size="medium" as="h2">
+                {row.name}
+              </Heading>
+            </div>
             <Text size="small" color="color.text.subtle">
               {saved ? `Version ${saved.version}` : 'Not saved yet'}
               {dirty ? ' · Unsaved changes' : ''}
@@ -230,9 +256,7 @@ export function DefinitionEditor({ row, onClose, onSaved }: Props) {
           onChange={(name) => setDraft((d) => ({ ...d, name }))}
           error={err(null, 'name')}
         />
-        {err(null, 'requestTypeId') && (
-          <ErrorMessage>{err(null, 'requestTypeId')}</ErrorMessage>
-        )}
+        {err(null, 'requestTypeId') && <ErrorMessage>{err(null, 'requestTypeId')}</ErrorMessage>}
 
         <Heading size="small" as="h3">
           Checks
@@ -263,7 +287,7 @@ export function DefinitionEditor({ row, onClose, onSaved }: Props) {
                         <Toggle
                           isChecked={check.enabled}
                           onChange={() => updateCheck(index, { enabled: !check.enabled })}
-                          label={`${check.enabled ? 'Turn off' : 'Turn on'} ${check.title || 'this check'}`}
+                          label={`Use ${check.title || 'this check'}`}
                         />
                       </Box>
                       <Stack space="space.0">
@@ -289,6 +313,7 @@ export function DefinitionEditor({ row, onClose, onSaved }: Props) {
                         appearance="subtle"
                         isDisabled={index === 0}
                         onClick={() => move(index, -1)}
+                        testId={`move-up-${index}`}
                       />
                       <IconButton
                         icon={ArrowDownIcon}
@@ -297,6 +322,7 @@ export function DefinitionEditor({ row, onClose, onSaved }: Props) {
                         appearance="subtle"
                         isDisabled={index === draft.checks.length - 1}
                         onClick={() => move(index, 1)}
+                        testId={`move-down-${index}`}
                       />
                       <Button
                         spacing="compact"
@@ -309,6 +335,7 @@ export function DefinitionEditor({ row, onClose, onSaved }: Props) {
                         spacing="compact"
                         appearance="subtle"
                         onClick={() => remove(index)}
+                        testId={`remove-${index}`}
                         aria-label={`Remove ${check.title}`}
                       >
                         Remove

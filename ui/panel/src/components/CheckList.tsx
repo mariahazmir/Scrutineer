@@ -1,5 +1,5 @@
 import { InlineError } from './InlineError';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Button from '@atlaskit/button/new';
 import { token } from '@atlaskit/tokens';
 import Lozenge from '@atlaskit/lozenge';
@@ -68,9 +68,27 @@ interface Props extends OverrideActions {
  */
 export function CheckList({ outcomes, ...actions }: Props) {
   const [editing, setEditing] = useState<string | null>(null);
+  // Where keyboard focus goes once the row has re-rendered: the Override… button after a cancel
+  // or a removed override, the Remove override button after an override is saved. Without this,
+  // focus falls back to the page when the form or button it was on disappears.
+  const [focusTarget, setFocusTarget] = useState<string | null>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    if (!focusTarget) return;
+    listRef.current?.querySelector<HTMLElement>(`[data-testid="${focusTarget}"]`)?.focus();
+    setFocusTarget(null);
+  }, [focusTarget, outcomes]);
   if (outcomes.length === 0) return null;
+  const actionsWithFocus: OverrideActions = {
+    ...actions,
+    onRemove: async (checkId) => {
+      const error = await actions.onRemove(checkId);
+      if (!error) setFocusTarget(`override-${checkId}`);
+      return error;
+    },
+  };
   return (
-    <Stack as="ul" xcss={xcss({ padding: 'space.0', margin: 'space.0' })}>
+    <Stack as="ul" ref={listRef} xcss={xcss({ padding: 'space.0', margin: 'space.0' })}>
       {outcomes.map((o) => {
         // A routing hint that applies (FR-020): information only, never a flag.
         const suggestion = o.info && o.outcome === 'pass';
@@ -111,7 +129,7 @@ export function CheckList({ outcomes, ...actions }: Props) {
                   </Text>
                 )}
                 {o.outcome === 'overridden' && o.override && (
-                  <OverrideDetails outcome={o} actions={actions} />
+                  <OverrideDetails outcome={o} actions={actionsWithFocus} />
                 )}
                 {o.outcome === 'flag' && actions.canOverride && editing !== o.checkId && (
                   <Box>
@@ -119,6 +137,8 @@ export function CheckList({ outcomes, ...actions }: Props) {
                       appearance="subtle"
                       spacing="compact"
                       onClick={() => setEditing(o.checkId)}
+                      testId={`override-${o.checkId}`}
+                      aria-label={`Override ${o.title}`}
                     >
                       Override…
                     </Button>
@@ -127,10 +147,16 @@ export function CheckList({ outcomes, ...actions }: Props) {
                 {o.outcome === 'flag' && editing === o.checkId && (
                   <OverrideForm
                     checkTitle={o.title}
-                    onCancel={() => setEditing(null)}
+                    onCancel={() => {
+                      setEditing(null);
+                      setFocusTarget(`override-${o.checkId}`);
+                    }}
                     onSubmit={async (note) => {
                       const error = await actions.onOverride(o.checkId, note);
-                      if (!error) setEditing(null);
+                      if (!error) {
+                        setEditing(null);
+                        setFocusTarget(`remove-${o.checkId}`);
+                      }
                       return error;
                     }}
                   />
@@ -183,6 +209,8 @@ function OverrideDetails({
             spacing="compact"
             onClick={() => void remove()}
             isLoading={removing}
+            testId={`remove-${outcome.checkId}`}
+            aria-label={`Remove override on ${outcome.title}`}
           >
             Remove override
           </Button>

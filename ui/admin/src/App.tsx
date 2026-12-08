@@ -115,7 +115,16 @@ export default function App() {
                     <DefinitionEditor
                       key={panel.row.id}
                       row={panel.row}
-                      onClose={() => setPanel(null)}
+                      onClose={() => {
+                        const id = panel.row.id;
+                        setPanel(null);
+                        // Back to the Edit button the editor was opened from.
+                        requestAnimationFrame(() =>
+                          document
+                            .querySelector<HTMLElement>(`[data-testid="edit-${id}"]`)
+                            ?.focus(),
+                        );
+                      }}
                       onSaved={load}
                     />
                   )}

@@ -32,6 +32,7 @@ export function OverrideForm({ checkTitle, onSubmit, onCancel }: Props) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const labelId = useId();
   const helpId = useId();
+  const errorId = useId();
   const inputId = useId();
 
   useEffect(() => ref.current?.focus(), []);
@@ -86,19 +87,21 @@ export function OverrideForm({ checkTitle, onSubmit, onCancel }: Props) {
           minimumRows={2}
           resize="vertical"
           aria-labelledby={labelId}
-          aria-describedby={helpId}
+          aria-describedby={error ? `${errorId} ${helpId}` : helpId}
           placeholder="For example: CFO approved by phone on 11 Dec."
         />
         <Inline spread="space-between" alignBlock="center">
-          <div aria-live="polite">
-            {error || tooLong ? (
-              <InlineError id={helpId}>{error ?? `${length}/${NOTE_MAX} characters`}</InlineError>
+          {/* Only the error is announced; the counter changes on every keystroke. */}
+          <Stack space="space.025">
+            <div aria-live="polite">{error && <InlineError id={errorId}>{error}</InlineError>}</div>
+            {tooLong ? (
+              <InlineError id={helpId}>{`${length}/${NOTE_MAX} characters`}</InlineError>
             ) : (
               <Text id={helpId} size="small" color="color.text.subtle">
                 {`${length}/${NOTE_MAX} characters`}
               </Text>
             )}
-          </div>
+          </Stack>
           <Inline space="space.075">
             <Button appearance="subtle" spacing="compact" onClick={onCancel} isDisabled={saving}>
               Cancel

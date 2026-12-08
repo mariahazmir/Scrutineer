@@ -17,6 +17,15 @@ export default function App() {
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [running, setRunning] = useState(false);
   const [runError, setRunError] = useState<string | null>(null);
+  // Read out by screen readers when a run or an override changes the result. The sequence number
+  // re-mounts the text so the same result is announced again after another run.
+  const [announcement, setAnnouncement] = useState({ seq: 0, text: '' });
+  const announce = useCallback((result: RunCheckResponse['result']) => {
+    setAnnouncement((prev) => ({
+      seq: prev.seq + 1,
+      text: `Check finished: ${resultLabel(result)}.`,
+    }));
+  }, []);
   // A ref, not state, so a fast double click cannot start two runs.
   const inFlight = useRef(false);
   const [names, setNames] = useState<Record<string, string>>({});
@@ -61,6 +70,7 @@ export default function App() {
           kind: 'ready',
           state: { ...load.state, result: res.data.result, definitionChanged: false },
         });
+        announce(res.data.result);
       } else {
         setRunError(res.error.message);
       }
@@ -70,7 +80,7 @@ export default function App() {
       inFlight.current = false;
       setRunning(false);
     }
-  }, [load]);
+  }, [load, announce]);
 
   /** Calls setOverride/removeOverride and shows the re-run result. Returns an error message. */
   const changeOverride = useCallback(
@@ -78,6 +88,7 @@ export default function App() {
       try {
         const res = await call<RunCheckResponse>(name, payload);
         if (!res.ok) return res.error.message;
+        announce(res.data.result);
         setLoad((prev) =>
           prev.kind === 'ready'
             ? {
@@ -91,7 +102,7 @@ export default function App() {
         return e instanceof Error ? e.message : String(e);
       }
     },
-    [],
+    [announce],
   );
 
   if (load.kind === 'loading') return <Spinner size="medium" label="Loading Scrutineer" />;
@@ -136,7 +147,10 @@ export default function App() {
 
   return (
     <Stack space="space.200">
-      <ResultHeader result={result} running={running} onRun={() => void run()} canRun={!running} />
+      <div role="status" style={visuallyHidden}>
+        <span key={announcement.seq}>{announcement.text}</span>
+      </div>
+      <ResultHeader result={result} running={running} onRun={() => void run()} />
 
       {runError && (
         <SectionMessage appearance="error" title="The check did not run">
@@ -180,6 +194,23 @@ export default function App() {
       </Text>
     </Stack>
   );
+}
+
+const visuallyHidden = {
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  overflow: 'hidden',
+  clip: 'rect(0 0 0 0)',
+  whiteSpace: 'nowrap',
+} as const;
+
+function resultLabel(result: RunCheckResponse['result']): string {
+  if (result.overall === 'ready') return 'Ready';
+  if (result.overall === 'attention') {
+    return `Needs attention, ${result.flagCount} ${result.flagCount === 1 ? 'item' : 'items'}`;
+  }
+  return 'No definition of ready';
 }
 
 /** Comma-joined accountIds of everyone who overrode a check, stable for useEffect. */
