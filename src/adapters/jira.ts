@@ -206,6 +206,24 @@ export async function setIssueProperty(
   });
 }
 
+/** Read an issue property's value, or null when it was never set. */
+export async function getIssueProperty(
+  issueIdOrKey: string,
+  propertyKey: string,
+  as: As,
+): Promise<unknown> {
+  try {
+    const body = await requestJira<{ value?: unknown }>(
+      as,
+      route`/rest/api/3/issue/${issueIdOrKey}/properties/${propertyKey}`,
+    );
+    return body?.value ?? null;
+  } catch (error) {
+    if (error instanceof AppError && error.code === 'NOT_FOUND') return null;
+    throw error;
+  }
+}
+
 interface MyPermissionsResponse {
   permissions?: Record<string, { havePermission?: boolean } | undefined>;
 }

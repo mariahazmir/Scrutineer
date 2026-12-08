@@ -52,6 +52,8 @@ export interface FakeOptions {
   canBrowse?: boolean;
   names?: Record<string, string>;
   requestTypes?: { id: string; name: string; issueTypeId: string }[];
+  /** Stored issue properties by key. */
+  properties?: Record<string, unknown>;
   /** Successive values returned by now(). The last one repeats. */
   times?: string[];
 }
@@ -85,6 +87,7 @@ export async function fakePorts(options: FakeOptions = {}) {
     getSiteUrl: vi.fn(async () => 'https://one-atlas-antp.atlassian.net'),
     getPageContentLength: vi.fn(async (id: string) => options.pages?.[id] ?? null),
     setIssueProperty: vi.fn(async () => {}),
+    getIssueProperty: vi.fn(async (_id: string, key: string, _as: As) => options.properties?.[key] ?? null),
     hasProjectPermission: vi.fn(async () => options.isAgent ?? true),
     addInternalComment: vi.fn(async () => 'servicedesk' as const),
     canBrowseIssue: vi.fn(async () => options.canBrowse ?? true),

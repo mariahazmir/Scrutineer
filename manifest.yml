@@ -8,6 +8,40 @@ modules:
         function: panel-resolver
       title: Scrutineer
       icon: resource:panel;icon.svg
+  # The result at a glance in the issue's right-hand column: a lozenge read from the stored
+  # summary (no check is run), and the same panel when expanded.
+  jira:issueContext:
+    - key: readiness-context
+      resource: panel
+      resolver:
+        function: panel-resolver
+      title: Scrutineer
+      label: Readiness
+      dynamicProperties:
+        function: issue-context-status-fn
+  # Optional readiness gate. Admins add it to a workflow transition, such as the one that hands
+  # a request to its lawyer. It reads only the stored result, so it is instant: the transition
+  # goes ahead when the result is Ready (overridden flags count as resolved) and no newer change
+  # has been made to the request. The check itself never blocks anything (FR-008, FR-066).
+  jira:workflowValidator:
+    - key: readiness-gate
+      name: Scrutineer readiness gate
+      description: Allows this transition only when the request's latest Scrutineer check is Ready.
+      projectTypes:
+        - company-managed
+        - team-managed
+      expression: |-
+        let r = issue.properties['scrutineer.readiness'];
+        r == null
+          ? 'Scrutineer has not checked this request yet. Run the check in the Scrutineer panel, then try again.'
+          : r.state == 'no-definition'
+            ? true
+            : r.state != 'ready'
+              ? 'Scrutineer found ' + r.flags + (r.flags == 1 ? ' item' : ' items') + ' still needed. Fix or override them in the Scrutineer panel, then run the check again.'
+              : new Date(r.checkedAt).getTime() + 1000 < issue.updated.getTime()
+                ? 'This request changed after its last Scrutineer check. Run the check again in the Scrutineer panel.'
+                : true
+      errorMessage: Scrutineer could not confirm that this request is ready. Run the check in the Scrutineer panel, then try again.
   # Settings and definitions of ready (US3). Jira shows it to Jira admins only; every
   # resolver call also checks ADMINISTER (FR-050).
   jira:adminPage:
@@ -56,14 +90,56 @@ modules:
         - run-scrutineering-check
         - explain-definition-of-ready
   # The same read-only check as an MCP tool for external AI clients (FR-065, research R14,
-  # Preview). A site admin must turn the tools on; clients connect with OAuth at
+  # Preview). Both actions are tools. A site admin must turn the tools on; clients connect with OAuth at
   # https://mcp.atlassian.com/forge/75d391fc-a296-4f17-a6e6-11d61c225e98 and act as that user.
   rovo:mcp:
     - key: scrutineer-mcp
       name: Scrutineer
       tools:
         - run-scrutineering-check
+        - explain-definition-of-ready
+  # "Run Scrutineer check" as a Jira Automation step. Runs and saves the check as the app, like
+  # the automatic check, and gives later steps coarse outputs only (no reasons or document text).
+  automation:actionProvider:
+    - key: scrutineer-automation
+      actions:
+        - automation-check
   action:
+    - key: automation-check
+      name: Run Scrutineer check
+      function: automation-check-fn
+      actionVerb: GET
+      description: Checks a legal request against its definition of ready and saves the result.
+      config:
+        resource: automation-config
+        render: native
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The request to check, usually {{issue.key}}.
+      outputs:
+        issueKey:
+          description: The request that was checked
+          type: string
+          nullable: false
+        overall:
+          description: ready, attention or no-definition
+          type: string
+          nullable: false
+        flagCount:
+          description: Number of open flags
+          type: integer
+          nullable: false
+        flaggedChecks:
+          description: Flagged checks with who owes each, separated by semicolons
+          type: string
+          nullable: false
+      outputContext:
+        entityName: readiness
+        outputType: OBJECT
+        outputDomain: scrutineer
     - key: run-scrutineering-check
       name: Run scrutineering check
       function: run-check-fn
@@ -107,7 +183,13 @@ modules:
       handler: index.runCheckAction
     - key: explain-dor-fn
       handler: index.explainDefinitionAction
+    - key: automation-check-fn
+      handler: index.automationCheckAction
+    - key: issue-context-status-fn
+      handler: index.issueContextStatus
 resources:
+  - key: automation-config
+    path: ui/automation-config/index.jsx
   - key: admin
     path: ui/admin/dist
     tunnel:

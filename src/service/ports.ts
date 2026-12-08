@@ -9,6 +9,7 @@ import {
   getDisplayNames,
   getIssue,
   getRemoteLinks,
+  getIssueProperty,
   getSiteUrl,
   hasProjectPermission,
   setIssueProperty,
@@ -38,6 +39,8 @@ export interface Ports {
   /** Text length of a Confluence page, or null if it is missing or hidden from the caller. */
   getPageContentLength(pageId: string, as: As): Promise<number | null>;
   setIssueProperty(issueId: string, key: string, value: unknown, as: As): Promise<void>;
+  /** An issue property's value, or null when it was never set. */
+  getIssueProperty(issueId: string, key: string, as: As): Promise<unknown>;
   /** Asked as the current user (research R7). */
   hasProjectPermission(projectKey: string, permission: string): Promise<boolean>;
   /** Agent-only comment after an automatic run with flags (FR-022). */
@@ -61,6 +64,7 @@ export function defaultPorts(): Ports {
     getSiteUrl,
     getPageContentLength,
     setIssueProperty,
+    getIssueProperty,
     hasProjectPermission,
     addInternalComment,
     canBrowseIssue,

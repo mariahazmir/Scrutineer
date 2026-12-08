@@ -12,8 +12,10 @@
     "resolveJsonModule": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
-    "sourceMap": true
+    "sourceMap": true,
+    "allowJs": true,
+    "jsx": "react-jsx"
   },
-  "include": ["src/**/*.ts", "tests/**/*.ts", "vitest.config.mts"],
-  "exclude": ["node_modules", "ui"]
+  "include": ["src/**/*.ts", "tests/**/*.ts", "vitest.config.mts", "ui/automation-config/**/*.jsx"],
+  "exclude": ["node_modules", "ui/panel", "ui/admin"]
 }

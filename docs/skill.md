@@ -10,7 +10,7 @@ Scrutineer is a Forge app for Jira Service Management. Each legal team writes it
 a deadline, and checks on the attached .docx draft. Scrutineer checks a request against it and
 says what is missing and who owes it. It checks process steps only. It never gives legal opinions.
 
-This file describes the one MCP tool the app exposes, for any MCP client (Claude, VS Code and
+This file describes the two MCP tools the app exposes, for any MCP client (Claude, VS Code and
 others). Licence: same as the repository.
 
 ## Connect
@@ -64,10 +64,30 @@ On failure the tool returns `{ error, message, disclaimer }` instead. `error` is
 `NOT_VISIBLE_OR_NOT_FOUND`, `NOT_A_REQUEST`, `NO_DEFINITION`, `NOT_CONFIGURED`,
 `MISSING_INPUT` or `UNAVAILABLE`. Explain `message` to the user in plain words.
 
+## Tool: `explain-definition-of-ready`
+
+Listed as `explain-definition-of-ready_development` on a development install. Read-only.
+
+Explains what "ready for lawyer review" means for a request type: each rule, who owes it and what
+it requires. Use it for questions like "What does ready mean for an NDA?".
+
+**Input** (give one)
+
+| Name | Type | Notes |
+|---|---|---|
+| `requestTypeName` | string | A request type, for example `NDA`. Matches Jira's name or the definition's name, ignoring case |
+| `issueKey` | string | A Jira issue key, to explain the rules for its request type |
+
+**Output** (JSON): `{ requestType, version, rules[], disclaimer }`, where each rule is
+`{ title, owedBy, enabled, plain }` and `plain` is one plain sentence. On failure it returns the same
+`{ error, message, disclaimer }` shape as above, plus `NO_MATCH` (no request type matches the name)
+and `SEVERAL_MATCHES` (`candidates` lists them; ask the user which one).
+
 ## How to answer with it
 
-- Call the tool every time the user asks whether a request is ready or what is missing. Do not
-  answer from memory or reuse an earlier result.
+- Call `run-scrutineering-check` every time the user asks whether a request is ready or what is
+  missing. Do not answer from memory or reuse an earlier result.
+- Call `explain-definition-of-ready` when the user asks what a request type needs.
 - Start with the result ("Ready", or "Needs attention" with the number of flags). Then list each
   flag as: what is missing, who owes it, how to fix it, in the order returned.
 - Do not add checks, owners or fixes the tool did not return.

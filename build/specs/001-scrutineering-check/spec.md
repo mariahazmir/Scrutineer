@@ -175,7 +175,7 @@ The legal ops lead sees which request types and which checks flag most often ove
 - **FR-005**: Every Flag MUST state the check name, the reason, who owes the fix (Requester, Preparer, Approver or Reviewer) and a fix hint.
 - **FR-006**: The overall result MUST be "Ready" when no check is Flag, and "Needs attention (n)" otherwise, where n is the number of Flags.
 - **FR-007**: The check MUST be deterministic: the same ticket data, definition and settings always produce the same outcomes.
-- **FR-008**: The check MUST never block a transition, change the ticket's status, assign people or edit ticket content, except for the internal comment in FR-022 and the stored result.
+- **FR-008**: The check MUST never block a transition, change the ticket's status, assign people or edit ticket content, except for the internal comment in FR-022 and the stored result. The only exception is the optional gate in FR-066, which an administrator must add to a workflow themselves.
 
 **Check catalogue** (each check can be configured per request type)
 
@@ -230,7 +230,10 @@ The legal ops lead sees which request types and which checks flag most often ove
 - **FR-062**: System MUST provide a Scrutineer chat agent that answers readiness questions only through these actions and explains flags in plain language.
 - **FR-063**: The agent MUST refuse to give legal opinions, risk assessments or drafting, and say that it checks process only.
 - **FR-064**: Actions MUST respect the asking user's permissions and reveal nothing about tickets the user cannot view.
-- **FR-065** *(Stretch)*: The same check action SHOULD also be offered to external AI agents through the platform's agent tool protocol (MCP).
+- **FR-065** *(Stretch)*: The same check action SHOULD also be offered to external AI agents through the platform's agent tool protocol (MCP). "Explain definition of ready" SHOULD be offered there too.
+- **FR-066** *(Added 8 Dec)*: System SHOULD offer an optional workflow validator ("readiness gate"). Administrators add it to a transition themselves. It MUST allow the transition only when the stored result is Ready (overridden flags count as resolved) or the request type has no definition, and no change was made to the ticket after that result. Otherwise it MUST refuse with a plain reason that points to the panel. It reads only the stored result, so it never runs a check or reads documents.
+- **FR-067** *(Added 8 Dec)*: System SHOULD offer "Run Scrutineer check" as a Jira Automation step. It takes an issue key, runs the check as the app on the configured project only, saves the result like the automatic check, and returns only the state, the flag count and the flagged check titles with their owners. It MUST NOT return reasons, evidence or document text.
+- **FR-068** *(Added 8 Dec)*: System SHOULD show the stored result as a short lozenge ("Ready", "n flags", "Not checked") in the issue's right-hand column, read from the stored summary without running a check.
 
 **Insights** *(Stretch)*
 

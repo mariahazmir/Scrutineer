@@ -257,6 +257,10 @@ from the 15-day build plan. **Feature freeze: 2026-12-18** (Constitution VII).
 - [x] T091 [US7] Keep 30-day KVS counters by request type and check (never by person, FR-071), updated in src/service/runCheck.ts. Add the `getInsights` resolver in src/resolvers/admin.ts
 - [x] T092 [US7] Build an Insights tab with counts by request type and check in ui/admin/src/components/InsightsTab.tsx
 - [x] T093 [US5] Add the `rovo:mcp` module `scrutineer-mcp` with `tools: [run-scrutineering-check]` and the required `app.rovo` metadata in manifest.yml. Write docs/skill.md (research R14). Test it from an MCP client after the site admin turns it on
+- [x] T106 [US5] Add `explain-definition-of-ready` to the `rovo:mcp` tools and document it in docs/skill.md (FR-065)
+- [x] T107 [US4] Jira Automation step "Run Scrutineer check" (FR-067): `automation:actionProvider`, the `automation-check` action with outputs, the UI Kit setup form in ui/automation-config/index.jsx, src/automation/action.ts, tests in tests/unit/automation/action.test.ts
+- [x] T108 [US4] Readiness gate (FR-066): expression-only `jira:workflowValidator` `readiness-gate` in manifest.yml, tested against the dev site's issues with Jira's expression API
+- [x] T109 [US1] Readiness lozenge in the issue's right-hand column (FR-068): `jira:issueContext` `readiness-context` reusing the panel, with `dynamicProperties` in src/issueContext/status.ts and tests in tests/unit/issueContext/status.test.ts
 
 ---
 

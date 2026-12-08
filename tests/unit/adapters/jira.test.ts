@@ -27,6 +27,7 @@ import {
   canBrowseIssue,
   downloadAttachment,
   getDisplayNames,
+  getIssueProperty,
   getRemoteLinks,
   getSiteUrl,
   hasGlobalPermission,
@@ -310,5 +311,29 @@ describe('getDisplayNames', () => {
   it('makes no call for no accounts', async () => {
     expect(await getDisplayNames([], 'user')).toEqual({});
     expect(requestJiraMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('getIssueProperty', () => {
+  it('returns the stored value', async () => {
+    requestJiraMock.mockResolvedValueOnce(
+      response(200, JSON.stringify({ key: 'scrutineer.readiness', value: { state: 'ready', flags: 0 } })),
+    );
+    await expect(getIssueProperty('10001', 'scrutineer.readiness', 'app')).resolves.toEqual({
+      state: 'ready',
+      flags: 0,
+    });
+    expect(asApp).toHaveBeenCalled();
+    expect(requestJiraMock.mock.calls[0]?.[0]).toBe('/rest/api/3/issue/10001/properties/scrutineer.readiness');
+  });
+
+  it('returns null when the property was never set', async () => {
+    requestJiraMock.mockResolvedValueOnce(response(404, '{}'));
+    await expect(getIssueProperty('10001', 'scrutineer.readiness', 'app')).resolves.toBeNull();
+  });
+
+  it('throws other failures', async () => {
+    requestJiraMock.mockResolvedValueOnce(response(500, '{}'));
+    await expect(getIssueProperty('10001', 'scrutineer.readiness', 'app')).rejects.toBeInstanceOf(AppError);
   });
 });
