@@ -91,6 +91,7 @@ export function InsightsTab() {
                   { key: 'runs', content: 'Checks run' },
                   { key: 'flagged', content: 'Needed attention' },
                   { key: 'share', content: 'Share' },
+                  { key: 'first', content: 'Ready at first check' },
                 ],
               }}
               rows={data.byRequestType.map((t) => ({
@@ -103,9 +104,23 @@ export function InsightsTab() {
                     key: t.runs === 0 ? -1 : t.flagged / t.runs,
                     content: <Text>{percent(t.flagged, t.runs)}</Text>,
                   },
+                  {
+                    key: t.firstChecks === 0 ? -1 : t.readyFirstTime / t.firstChecks,
+                    content: (
+                      <Text>
+                        {t.firstChecks === 0
+                          ? '–'
+                          : `${percent(t.readyFirstTime, t.firstChecks)} (${t.readyFirstTime} of ${t.firstChecks})`}
+                      </Text>
+                    ),
+                  },
                 ],
               }))}
             />
+            <Text size="small" color="color.text.subtle">
+              Ready at first check: of the requests first checked in these 30 days, the share that
+              had nothing missing. It should rise as the request form asks for the right things.
+            </Text>
           </Stack>
 
           <Stack space="space.100">

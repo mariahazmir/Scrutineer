@@ -44,6 +44,29 @@ export async function getRequest(
   }
 }
 
+/**
+ * A customer request as its viewer sees it on the portal, or null when the viewer cannot see it
+ * (Jira answers 403 or 404 alike). Asked as the user, so Jira decides visibility (portal panel).
+ */
+export async function getPortalRequest(
+  issueKey: string,
+  as: As,
+): Promise<{ issueId: string; serviceDeskId: string } | null> {
+  try {
+    const request = await requestJira<{ issueId?: string | number; serviceDeskId?: string | number }>(
+      as,
+      route`/rest/servicedeskapi/request/${issueKey}`,
+    );
+    if (request?.issueId === undefined || request.serviceDeskId === undefined) return null;
+    return { issueId: String(request.issueId), serviceDeskId: String(request.serviceDeskId) };
+  } catch (error) {
+    if (error instanceof AppError && (error.code === 'NOT_FOUND' || error.code === 'FORBIDDEN')) {
+      return null;
+    }
+    throw error;
+  }
+}
+
 /** Every request type of a service desk, across all pages. */
 export async function listRequestTypes(serviceDeskId: string, as: As): Promise<RequestTypeInfo[]> {
   const types: RequestTypeInfo[] = [];

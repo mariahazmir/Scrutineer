@@ -57,7 +57,12 @@ export function needsJsmApprovals(definition: DefinitionOfReady | null): boolean
   );
 }
 
-const DOCUMENT_CHECKS: readonly CheckType[] = ['placeholderScan', 'partyNameMatch', 'signatureBlock'];
+const DOCUMENT_CHECKS: readonly CheckType[] = [
+  'placeholderScan',
+  'partyNameMatch',
+  'signatureBlock',
+  'referencedAttachments',
+];
 
 /** True when an enabled check of one of these types is in the definition. */
 function uses(definition: DefinitionOfReady | null, types: readonly CheckType[]): boolean {

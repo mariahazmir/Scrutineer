@@ -261,6 +261,9 @@ from the 15-day build plan. **Feature freeze: 2026-12-18** (Constitution VII).
 - [x] T107 [US4] Jira Automation step "Run Scrutineer check" (FR-067): `automation:actionProvider`, the `automation-check` action with outputs, the UI Kit setup form in ui/automation-config/index.jsx, src/automation/action.ts, tests in tests/unit/automation/action.test.ts
 - [x] T108 [US4] Readiness gate (FR-066): expression-only `jira:workflowValidator` `readiness-gate` in manifest.yml, tested against the dev site's issues with Jira's expression API
 - [x] T109 [US1] Readiness lozenge in the issue's right-hand column (FR-068): `jira:issueContext` `readiness-context` reusing the panel, with `dynamicProperties` in src/issueContext/status.ts and tests in tests/unit/issueContext/status.test.ts
+- [x] T110 [P] [US6] Tests and implementation for referencedAttachments (FR-069) in tests/unit/engine/referencedAttachments.test.ts and src/engine/checks/referencedAttachments.ts, with the admin editor type, template and "Labels to look for" field, and the panel's definition text
+- [x] T111 [US7] "Ready at first check" by request type (FR-072): `firstChecks` and `readyFirstTime` in the Insights counters (src/service/insights.ts, src/service/runCheck.ts), the `getInsights` fields and the column in ui/admin/src/components/InsightsTab.tsx
+- [x] T112 [US2] "Still needed from you" on the customer portal (FR-025): `jiraServiceManagement:portalRequestDetailPanel` `still-needed` with `unlicensedAccess: [customer]`, src/portal/stillNeeded.ts, src/resolvers/portal.ts, the UI Kit screen in ui/portal/index.jsx and tests in tests/unit/portal/stillNeeded.test.ts
 
 ---
 

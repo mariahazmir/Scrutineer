@@ -74,9 +74,12 @@ export async function runCheck(
   };
 
   if (!args.persist) return { result, saved: false };
+  // "Ready at first check" (insights): no earlier saved run reached a ready-or-attention result.
+  const earlier = await ports.store.getHistory(result.issueId);
+  const firstRun = !earlier.some((r) => r.overall === 'ready' || r.overall === 'attention');
   const saved = await persistResult(result, ports);
   // Every saved run counts towards insights, even one an overlapping newer run outranks.
-  await recordRun(ports.store, snapshot.today, snapshot.requestTypeId, result);
+  await recordRun(ports.store, snapshot.today, snapshot.requestTypeId, result, firstRun);
   return { result, saved };
 }
 

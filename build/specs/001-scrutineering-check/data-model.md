@@ -10,7 +10,7 @@ for the design, not as implementation.
 
 | Name | Values |
 |---|---|
-| `CheckType` | `requiredAttachment`, `requiredField`, `approvalRecorded`, `reviewerAssigned`, `deadline`, `latestVersion`, `linkedPage`, `placeholderScan`, `partyNameMatch`, `signatureBlock`, `routingHint` |
+| `CheckType` | `requiredAttachment`, `requiredField`, `approvalRecorded`, `reviewerAssigned`, `deadline`, `latestVersion`, `linkedPage`, `placeholderScan`, `partyNameMatch`, `signatureBlock`, `referencedAttachments`, `routingHint` |
 | `OwedBy` | `Requester`, `Preparer`, `Approver`, `Reviewer` |
 | `Outcome` | `pass`, `flag`, `na`, `overridden` |
 | `Overall` | `ready`, `attention`, `no-definition`, `not-a-request` |
@@ -69,6 +69,7 @@ list them without scanning.
 | `placeholderScan` | `extraPatterns?: string[]` |
 | `partyNameMatch` | `fieldId: string` |
 | `signatureBlock` | `markers: string[]` (default `["signature", "signed by", "signed for and on behalf of", "executed by"]`; the UK form was added 8 Dec after the dev-site drafts were missed) |
+| `referencedAttachments` | `labels: string[]` (default `["Schedule", "Exhibit", "Annex", "Appendix", "Attachment"]`; added 9 Dec, FR-021) |
 | `routingHint` | `highRisk: boolean`, `valueFieldId?`, `threshold?`, `suggestion: string` |
 
 ## IssueSnapshot (in memory only, never stored)

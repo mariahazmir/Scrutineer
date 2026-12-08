@@ -19,6 +19,18 @@ modules:
       label: Readiness
       dynamicProperties:
         function: issue-context-status-fn
+  # "Still needed from you" on the customer portal (FR-025): the requester's own open flags, with
+  # the legal team's fix hints, from the stored result. The resolver fetches the request as the
+  # viewer, so only people who can see the request get anything.
+  jiraServiceManagement:portalRequestDetailPanel:
+    - key: still-needed
+      resource: portal
+      render: native
+      resolver:
+        function: portal-resolver
+      title: Still needed from you
+      unlicensedAccess:
+        - customer
   # Optional readiness gate. Admins add it to a workflow transition, such as the one that hands
   # a request to its lawyer. It reads only the stored result, so it is instant: the transition
   # goes ahead when the result is Ready (overridden flags count as resolved) and no newer change
@@ -183,6 +195,8 @@ modules:
       handler: index.runCheckAction
     - key: explain-dor-fn
       handler: index.explainDefinitionAction
+    - key: portal-resolver
+      handler: index.portalHandler
     - key: automation-check-fn
       handler: index.automationCheckAction
     - key: issue-context-status-fn
@@ -190,6 +204,8 @@ modules:
 resources:
   - key: automation-config
     path: ui/automation-config/index.jsx
+  - key: portal
+    path: ui/portal/index.jsx
   - key: admin
     path: ui/admin/dist
     tunnel:

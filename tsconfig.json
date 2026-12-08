@@ -16,6 +16,6 @@
     "allowJs": true,
     "jsx": "react-jsx"
   },
-  "include": ["src/**/*.ts", "tests/**/*.ts", "vitest.config.mts", "ui/automation-config/**/*.jsx"],
+  "include": ["src/**/*.ts", "tests/**/*.ts", "vitest.config.mts", "ui/automation-config/**/*.jsx", "ui/portal/**/*.jsx"],
   "exclude": ["node_modules", "ui/panel", "ui/admin"]
 }

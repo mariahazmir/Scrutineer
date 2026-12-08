@@ -70,7 +70,18 @@ export interface InsightsResponse {
   from: string;
   to: string;
   /** `flagged` = runs that needed attention. Most runs first. */
-  byRequestType: { id: string; name: string; runs: number; flagged: number }[];
+  /**
+   * `firstChecks`: requests whose first saved check fell in the window; `readyFirstTime`: how
+   * many of those were Ready at that first check.
+   */
+  byRequestType: {
+    id: string;
+    name: string;
+    runs: number;
+    flagged: number;
+    firstChecks: number;
+    readyFirstTime: number;
+  }[];
   /** `flags` = runs in which the check flagged, overridden or not. Most flags first. */
   byCheck: {
     requestTypeId: string;

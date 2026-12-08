@@ -141,6 +141,8 @@ export function describeCheck(check: CheckConfig): string {
       return 'Requires the counterparty name to appear in the newest .docx draft.';
     case 'signatureBlock':
       return `Requires a signature block (${quotedList(check.params.markers)}) in the newest .docx draft.`;
+    case 'referencedAttachments':
+      return `Requires every ${quotedList(check.params.labels)} the newest .docx draft refers to, such as "${check.params.labels[0] ?? 'Schedule'} 2", to be attached or included in the draft.`;
     case 'routingHint':
       return `Suggests routing: ${check.params.suggestion}`;
   }

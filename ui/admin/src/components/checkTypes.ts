@@ -11,6 +11,7 @@ export const TYPE_LABELS: Record<CheckType, string> = {
   placeholderScan: 'No placeholder text in the draft',
   partyNameMatch: 'Counterparty name matches the draft',
   signatureBlock: 'Signature block present',
+  referencedAttachments: 'Referenced schedules attached',
   routingHint: 'Routing hint (information only)',
 };
 
@@ -26,6 +27,8 @@ export const TYPE_HELP: Record<CheckType, string> = {
   placeholderScan: 'Reads the newest draft and flags placeholder text left in it.',
   partyNameMatch: 'Reads the newest draft and flags it when the counterparty name does not appear.',
   signatureBlock: 'Reads the newest draft and flags it when no signature block is found.',
+  referencedAttachments:
+    'Reads the newest draft and flags each schedule, exhibit or annex it refers to that is neither attached nor in the draft.',
   routingHint: 'Shows a routing suggestion. Never flags.',
 };
 
@@ -117,6 +120,14 @@ const TEMPLATES: { [T in CheckType]: Omit<Extract<CheckConfig, { type: T }>, 'id
     enabled: true,
     params: { markers: ['signature', 'signed by', 'signed for and on behalf of', 'executed by'] },
   },
+  referencedAttachments: {
+    type: 'referencedAttachments',
+    title: 'Referenced schedules attached',
+    owedBy: 'Requester',
+    fixHint: 'Attach each schedule or exhibit the draft refers to, with its name in the filename, such as Schedule_2.pdf.',
+    enabled: true,
+    params: { labels: ['Schedule', 'Exhibit', 'Annex', 'Appendix', 'Attachment'] },
+  },
   routingHint: {
     type: 'routingHint',
     title: 'Routing suggestion',
@@ -147,6 +158,7 @@ export const AVAILABLE_TYPES: ReadonlySet<CheckType> = new Set<CheckType>([
   'placeholderScan',
   'partyNameMatch',
   'signatureBlock',
+  'referencedAttachments',
   'routingHint',
 ]);
 

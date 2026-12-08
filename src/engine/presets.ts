@@ -98,8 +98,7 @@ export const PRESETS: readonly Preset[] = [
         type: 'requiredAttachment',
         title: 'Signed quote attached',
         owedBy: 'Requester',
-        fixHint:
-          'Ask the requester for the signed quote and attach it with "quote" in the filename.',
+        fixHint: 'Attach the signed quote with "quote" in the filename.',
         enabled: true,
         params: { keywords: ['quote'] },
       },

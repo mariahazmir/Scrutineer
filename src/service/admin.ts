@@ -351,7 +351,14 @@ export async function getInsights(ports: AdminPorts): Promise<InsightsResponse> 
   const nameOf = (id: string) => names.get(id) ?? `Request type ${id}`;
 
   const byRequestType = Object.entries(totals.types)
-    .map(([id, t]) => ({ id, name: nameOf(id), runs: t.runs, flagged: t.flagged }))
+    .map(([id, t]) => ({
+      id,
+      name: nameOf(id),
+      runs: t.runs,
+      flagged: t.flagged,
+      firstChecks: t.firstChecks ?? 0,
+      readyFirstTime: t.readyFirstTime ?? 0,
+    }))
     .sort((a, b) => b.runs - a.runs || a.name.localeCompare(b.name));
   const byCheck = totals.checks
     .map((c) => ({ ...c, requestTypeName: nameOf(c.requestTypeId) }))

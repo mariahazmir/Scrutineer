@@ -39,6 +39,13 @@ export function describeCheck(check: CheckConfig): string {
       return 'The counterparty name appears in the latest draft.';
     case 'signatureBlock':
       return 'The latest draft has a signature block.';
+    case 'referencedAttachments':
+    {
+      const labels = check.params.labels.map((l) => l.toLowerCase());
+      const list =
+        labels.length > 1 ? `${labels.slice(0, -1).join(', ')} or ${labels[labels.length - 1]}` : labels.join('');
+      return `Every ${list} the latest draft refers to is attached or included.`;
+    }
     case 'routingHint':
       return check.params.suggestion;
   }

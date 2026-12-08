@@ -17,6 +17,13 @@ export interface TypeCount {
   runs: number;
   /** Runs that needed attention (at least one flag). */
   flagged: number;
+  /**
+   * Requests checked for the first time, and how many of those were Ready at that first check:
+   * the share legal ops wants to see rise as the intake form improves. Absent in buckets saved
+   * before 9 Dec, so read with `?? 0`.
+   */
+  firstChecks?: number;
+  readyFirstTime?: number;
 }
 
 export interface CheckCount {
@@ -53,12 +60,18 @@ export function addRun(
   day: string,
   requestTypeId: string,
   result: Pick<ReadinessResult, 'overall' | 'outcomes'>,
+  /** True when this is the request's first saved ready-or-attention result. */
+  firstRun = false,
 ): InsightBucket {
   const next: InsightBucket =
     bucket && bucket.day === day ? structuredClone(bucket) : { day, types: {}, checks: {} };
   const type = (next.types[requestTypeId] ??= { runs: 0, flagged: 0 });
   type.runs += 1;
   if (result.overall === 'attention') type.flagged += 1;
+  if (firstRun) {
+    type.firstChecks = (type.firstChecks ?? 0) + 1;
+    if (result.overall === 'ready') type.readyFirstTime = (type.readyFirstTime ?? 0) + 1;
+  }
 
   for (const o of result.outcomes) {
     if (o.info) continue; // routing hints are information, never flags
@@ -83,12 +96,13 @@ export async function recordRun(
   day: string,
   requestTypeId: string | null,
   result: ReadinessResult,
+  firstRun = false,
 ): Promise<void> {
   if (!requestTypeId || (result.overall !== 'ready' && result.overall !== 'attention')) return;
   try {
     const slot = slotFor(day);
     const bucket = await store.getInsightBucket(slot);
-    await store.putInsightBucket(slot, addRun(bucket, day, requestTypeId, result));
+    await store.putInsightBucket(slot, addRun(bucket, day, requestTypeId, result, firstRun));
   } catch (error) {
     console.warn('Insights not updated', error instanceof Error ? error.name : 'unknown');
   }
@@ -111,9 +125,11 @@ export function sumBuckets(buckets: readonly (InsightBucket | undefined)[], toda
   const checks = new Map<string, CheckCount>();
   for (const bucket of inWindow) {
     for (const [id, count] of Object.entries(bucket.types)) {
-      const total = (types[id] ??= { runs: 0, flagged: 0 });
+      const total = (types[id] ??= { runs: 0, flagged: 0, firstChecks: 0, readyFirstTime: 0 });
       total.runs += count.runs;
       total.flagged += count.flagged;
+      total.firstChecks = (total.firstChecks ?? 0) + (count.firstChecks ?? 0);
+      total.readyFirstTime = (total.readyFirstTime ?? 0) + (count.readyFirstTime ?? 0);
     }
     for (const [key, count] of Object.entries(bucket.checks)) {
       const total = checks.get(key);

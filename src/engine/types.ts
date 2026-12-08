@@ -18,6 +18,7 @@ export const CHECK_TYPES = [
   'placeholderScan',
   'partyNameMatch',
   'signatureBlock',
+  'referencedAttachments',
   'routingHint',
 ] as const;
 export type CheckType = (typeof CHECK_TYPES)[number];
@@ -79,6 +80,7 @@ export interface CheckParamsByType {
   placeholderScan: { extraPatterns?: string[] };
   partyNameMatch: { fieldId: string };
   signatureBlock: { markers: string[] };
+  referencedAttachments: { labels: string[] };
   routingHint: { highRisk: boolean; valueFieldId?: string; threshold?: number; suggestion: string };
 }
 

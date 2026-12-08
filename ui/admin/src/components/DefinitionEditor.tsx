@@ -363,7 +363,7 @@ export function DefinitionEditor({ row, onClose, onSaved }: Props) {
                             onChange={(fixHint) => updateCheck(index, { fixHint })}
                             error={e('fixHint')}
                             maxLength={FIX_HINT_MAX}
-                            help={`Shown when the check flags. ${check.fixHint.length}/${FIX_HINT_MAX}`}
+                            help={`Shown when the check flags${check.owedBy === 'Requester' ? ', and to the requester on the portal, so write it to them' : ''}. ${check.fixHint.length}/${FIX_HINT_MAX}`}
                           />
                         </>
                       )}

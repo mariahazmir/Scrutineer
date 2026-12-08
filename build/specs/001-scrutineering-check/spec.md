@@ -190,6 +190,7 @@ The legal ops lead sees which request types and which checks flag most often ove
 - **FR-018** *(Should)*: *Party name match*: Flag when the counterparty field's value does not appear in the latest Word attachment's text (case-insensitive, ignoring punctuation).
 - **FR-019** *(Stretch)*: *Signature block present*: Flag when the latest Word attachment has no signature section.
 - **FR-020** *(Stretch)*: *Routing hint*: suggest a senior reviewer for request types or values the administrator marks high risk. This is shown as information and never as a Flag.
+- **FR-069** *(Added 9 Dec)*: *Referenced schedules attached*: Flag each schedule, exhibit, annex, appendix or attachment that the latest Word attachment refers to by number or letter (such as "Schedule 2" or "Exhibit B") when no attachment has that reference in its filename and the draft does not include it as a heading. The administrator sets which labels to look for. N/A when the draft refers to none.
 
 **Results and history**
 
@@ -197,6 +198,7 @@ The legal ops lead sees which request types and which checks flag most often ove
 - **FR-022** *(Should)*: When an automatic run finds flags, the system MUST add one internal (agent-only) comment listing the flags and owed-by values.
 - **FR-023** *(Should)*: Ticket search MUST be able to filter tickets by the stored overall result (Ready or Needs attention) and by flag count.
 - **FR-024** *(Should)*: System MUST keep the last 10 results for each ticket as history.
+- **FR-025** *(Added 9 Dec)*: System SHOULD show "Still needed from you" on the customer portal's request view: the open flags owed by the Requester in the stored result, each with its title and fix hint, and the date of that result. It MUST NOT show reasons, evidence, document text or flags owed by anyone else, MUST show nothing to people who cannot see the request, and MUST NOT run a check.
 
 **Overrides**
 
@@ -239,6 +241,7 @@ The legal ops lead sees which request types and which checks flag most often ove
 
 - **FR-070**: System SHOULD show flag counts by request type and by check for the last 30 days.
 - **FR-071**: Insights MUST NOT show results broken down by person.
+- **FR-072** *(Added 9 Dec)*: Insights SHOULD show, by request type, the share of requests that were Ready at their first check (a request's first Ready or Needs attention result). Older counts without this figure show "–".
 
 ### Key Entities
 

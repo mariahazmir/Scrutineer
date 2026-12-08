@@ -189,6 +189,9 @@ function paramProblems(type: CheckConfig['type'], p: Params): { field: string; m
     case 'signatureBlock':
       words('markers', true, 'Add at least one signature marker.');
       break;
+    case 'referencedAttachments':
+      words('labels', true, 'Add at least one label, such as Schedule.');
+      break;
     case 'routingHint':
       if (typeof p.highRisk !== 'boolean') add('highRisk', 'Choose whether this marks high risk.');
       field('valueFieldId', false);

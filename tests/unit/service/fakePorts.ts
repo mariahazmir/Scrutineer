@@ -52,6 +52,8 @@ export interface FakeOptions {
   canBrowse?: boolean;
   names?: Record<string, string>;
   requestTypes?: { id: string; name: string; issueTypeId: string }[];
+  /** What the portal viewer sees: null when they cannot see the request. Default: the issue, desk 10. */
+  portalRequest?: { issueId: string; serviceDeskId: string } | null;
   /** Stored issue properties by key. */
   properties?: Record<string, unknown>;
   /** Successive values returned by now(). The last one repeats. */
@@ -77,6 +79,9 @@ export async function fakePorts(options: FakeOptions = {}) {
       );
       return { ...issue, fields };
     }),
+    getPortalRequest: vi.fn(async (_key: string, _as: As) =>
+      options.portalRequest === undefined ? { issueId: ISSUE.id, serviceDeskId: '10' } : options.portalRequest,
+    ),
     getApprovals: vi.fn(async () => (options.approvals === undefined ? [] : options.approvals)),
     downloadAttachment: vi.fn(async (id: string) => {
       const bytes = options.files?.[id];

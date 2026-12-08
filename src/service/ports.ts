@@ -20,6 +20,7 @@ import {
 import {
   addInternalComment,
   getApprovals,
+  getPortalRequest,
   getRequest,
   listRequestTypes,
   type RequestTypeInfo,
@@ -31,6 +32,8 @@ export interface Ports {
   store: Store;
   getIssue(issueId: string, extraFields: readonly string[], as: As): Promise<IssueData>;
   getRequest(issueId: string, as: As): Promise<{ requestTypeId: string | null }>;
+  /** The request as the viewer sees it on the portal, or null when they cannot see it. */
+  getPortalRequest(issueKey: string, as: As): Promise<{ issueId: string; serviceDeskId: string } | null>;
   getApprovals(issueId: string, as: As): Promise<ApprovalInfo[] | null>;
   /** Attachment bytes, held in memory only (Constitution IV). Never called in privacy mode. */
   downloadAttachment(attachmentId: string, as: As): Promise<Uint8Array>;
@@ -58,6 +61,7 @@ export function defaultPorts(): Ports {
     store: createStore(),
     getIssue,
     getRequest,
+    getPortalRequest,
     getApprovals,
     downloadAttachment,
     getRemoteLinks,

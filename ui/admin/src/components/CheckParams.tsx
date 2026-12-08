@@ -231,6 +231,17 @@ export function CheckParams({ check, fields, error, onChange }: Props) {
           help="Separate with commas. The draft passes if it contains any of them."
         />
       );
+    case 'referencedAttachments':
+      return (
+        <ListInput
+          label="Labels to look for"
+          required
+          value={list('labels')}
+          onChange={(labels) => set({ labels })}
+          error={error('labels')}
+          help='Separate with commas. "Schedule" finds "Schedule 2", "SCHEDULE B" and "schedule IV".'
+        />
+      );
     case 'routingHint':
       return (
         <Stack space="space.150">

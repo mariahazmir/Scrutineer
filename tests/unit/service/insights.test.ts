@@ -9,6 +9,7 @@ import type { CheckOutcome, DefinitionOfReady } from '../../../src/engine/types'
 import { getInsights, type AdminPorts } from '../../../src/service/admin';
 import {
   addRun,
+  type InsightBucket,
   INSIGHT_SLOTS,
   recordRun,
   slotFor,
@@ -57,6 +58,24 @@ describe('addRun', () => {
     expect(fresh.types['25']).toEqual({ runs: 1, flagged: 0 });
   });
 
+  it('counts first checks and those that were Ready at the first check', () => {
+    let b = addRun(undefined, '2026-12-09', '25', ready, true);
+    b = addRun(b, '2026-12-09', '25', attention, true);
+    b = addRun(b, '2026-12-09', '25', ready); // a re-check: not a first check
+    expect(b.types['25']).toEqual({ runs: 3, flagged: 1, firstChecks: 2, readyFirstTime: 1 });
+  });
+
+  it('reads buckets saved before first checks were counted as zero', () => {
+    const old: InsightBucket = { day: '2026-12-08', types: { '25': { runs: 4, flagged: 3 } }, checks: {} };
+    const fresh = addRun(undefined, '2026-12-09', '25', ready, true);
+    expect(sumBuckets([old, fresh], '2026-12-09').types['25']).toEqual({
+      runs: 5,
+      flagged: 3,
+      firstChecks: 1,
+      readyFirstTime: 1,
+    });
+  });
+
   it('keeps check IDs apart per request type', () => {
     const b = addRun(addRun(undefined, '2026-12-08', '25', ready), '2026-12-08', '26', ready);
     expect(Object.keys(b.checks).sort()).toEqual(['25/quote', '25/value', '26/quote', '26/value']);
@@ -67,7 +86,7 @@ describe('sumBuckets', () => {
   it('sums only the 30 days ending today', () => {
     const buckets = ['2026-11-08', '2026-11-09', '2026-12-08'].map((d) => addRun(undefined, d, '25', attention));
     const totals = sumBuckets(buckets, '2026-12-08');
-    expect(totals.types['25']).toEqual({ runs: 2, flagged: 2 }); // 11-08 is 31 days back
+    expect(totals.types['25']).toEqual({ runs: 2, flagged: 2, firstChecks: 0, readyFirstTime: 0 }); // 11-08 is 31 days back
     expect(windowFor('2026-12-08')).toEqual({ from: '2026-11-09', to: '2026-12-08' });
   });
 });
@@ -102,6 +121,14 @@ describe('recording runs', () => {
     expect(bucket).toMatchObject({ types: { '25': { runs: 1, flagged: 1 } } });
     const json = JSON.stringify(bucket);
     expect(json).not.toMatch(/acc-pat|10012|CLSD-12|manual|agent/);
+  });
+
+  it('counts only the first saved check of a request as a first check', async () => {
+    const { ports, kv } = await fakePorts({ definition, issue: { fields: { customfield_1: 'Acme' } } });
+    await runCheck({ issueId: '10012', trigger: 'manual', as: 'user', persist: true }, ports);
+    await runCheck({ issueId: '10012', trigger: 'manual', as: 'user', persist: true }, ports);
+    const [, bucket] = [...kv.data.entries()].find(([k]) => k.startsWith('insights:'))!;
+    expect((bucket as InsightBucket).types['25']).toEqual({ runs: 2, flagged: 0, firstChecks: 1, readyFirstTime: 1 });
   });
 
   it('never breaks a check when the store fails', async () => {
@@ -149,8 +176,8 @@ describe('getInsights', () => {
     const out = await getInsights(await ports());
     expect(out).toMatchObject({ days: 30, from: '2026-11-14', to: '2026-12-13' });
     expect(out.byRequestType).toEqual([
-      { id: '25', name: 'Request a contract review', runs: 2, flagged: 1 },
-      { id: '99', name: 'Old type', runs: 1, flagged: 1 },
+      { id: '25', name: 'Request a contract review', runs: 2, flagged: 1, firstChecks: 0, readyFirstTime: 0 },
+      { id: '99', name: 'Old type', runs: 1, flagged: 1, firstChecks: 0, readyFirstTime: 0 },
     ]);
     expect(out.byCheck[0]).toEqual({
       requestTypeId: '99',
