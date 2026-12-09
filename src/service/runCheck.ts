@@ -45,6 +45,7 @@ export async function runCheck(
   args: RunCheckArgs,
   ports: Ports = defaultPorts(),
 ): Promise<RunCheckOutcome> {
+  const t0 = performance.now();
   const settings = await ports.store.getSettings();
   if (!settings) throw new AppError('NOT_CONFIGURED', NOT_CONFIGURED_MESSAGE);
 
@@ -57,6 +58,7 @@ export async function runCheck(
     ports,
     started,
   );
+  const t1 = performance.now();
   const overrides = definition
     ? await ports.store.listOverrides(
         snapshot.issueId,
@@ -64,6 +66,7 @@ export async function runCheck(
       )
     : [];
 
+  const t2 = performance.now();
   const output = evaluate({ snapshot, definition, settings: engineSettings(settings), overrides });
   const result: ReadinessResult = {
     ...output,
@@ -73,14 +76,41 @@ export async function runCheck(
     engineVersion: ENGINE_VERSION,
   };
 
-  if (!args.persist) return { result, saved: false };
+  const t3 = performance.now();
+  if (!args.persist) {
+    logTiming(result, { snapshot: t1 - t0, overrides: t2 - t1, engine: t3 - t2, total: t3 - t0 });
+    return { result, saved: false };
+  }
   // "Ready at first check" (insights): no earlier saved run reached a ready-or-attention result.
   const earlier = await ports.store.getHistory(result.issueId);
   const firstRun = !earlier.some((r) => r.overall === 'ready' || r.overall === 'attention');
   const saved = await persistResult(result, ports);
   // Every saved run counts towards insights, even one an overlapping newer run outranks.
   await recordRun(ports.store, snapshot.today, snapshot.requestTypeId, result, firstRun);
+  const t4 = performance.now();
+  logTiming(result, {
+    snapshot: t1 - t0,
+    overrides: t2 - t1,
+    engine: t3 - t2,
+    save: t4 - t3,
+    total: t4 - t0,
+  });
   return { result, saved };
+}
+
+/**
+ * One log line per run with how long each step took, in milliseconds (SC-001: under 5 s with
+ * 5 attachments). Only the issue ID and counts: no fields, names or document text.
+ */
+function logTiming(result: ReadinessResult, ms: Record<string, number>) {
+  const rounded = Object.fromEntries(Object.entries(ms).map(([k, v]) => [k, Math.round(v)]));
+  const documents = result.dataRead.includes('documentText') ? 'read' : 'not read';
+  console.log(
+    `runCheck timing issue=${result.issueId} trigger=${result.trigger} documents=${documents} ` +
+      Object.entries(rounded)
+        .map(([k, v]) => `${k}=${v}ms`)
+        .join(' '),
+  );
 }
 
 function engineSettings(settings: Settings) {
