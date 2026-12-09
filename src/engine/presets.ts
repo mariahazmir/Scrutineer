@@ -53,7 +53,8 @@ const placeholders: CheckConfig = {
   type: 'placeholderScan',
   title: 'No placeholder text left in the draft',
   owedBy: 'Preparer',
-  fixHint: 'Replace every placeholder (such as [VENDOR] or TBC) in the latest draft.',
+  fixHint:
+    'Replace every placeholder (such as [VENDOR] or TBC). If one is only in an old draft, remove that draft or override this flag.',
   enabled: true,
   params: {},
 };

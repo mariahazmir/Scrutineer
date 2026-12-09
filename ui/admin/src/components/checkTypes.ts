@@ -100,7 +100,7 @@ const TEMPLATES: { [T in CheckType]: Omit<Extract<CheckConfig, { type: T }>, 'id
     type: 'placeholderScan',
     title: 'No placeholder text left in the draft',
     owedBy: 'Preparer',
-    fixHint: 'Replace every placeholder in the latest draft.',
+    fixHint: 'Replace every placeholder. If one is only in an old draft, remove that draft or override this flag.',
     enabled: true,
     params: {},
   },

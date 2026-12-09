@@ -34,7 +34,7 @@ export function describeCheck(check: CheckConfig): string {
     case 'linkedPage':
       return `Linked Confluence pages have more than ${check.params.minContentChars} characters.`;
     case 'placeholderScan':
-      return 'No placeholder text (such as [VENDOR] or TBC) in the latest draft.';
+      return 'No placeholder text (such as [VENDOR] or TBC) in any attached draft.';
     case 'partyNameMatch':
       return 'The counterparty name appears in the latest draft.';
     case 'signatureBlock':
