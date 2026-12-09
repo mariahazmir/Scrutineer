@@ -24,7 +24,7 @@ export const TYPE_HELP: Record<CheckType, string> = {
   deadline: 'Flags the request when the due date is missing or already past.',
   latestVersion: 'Flags the request unless the newest draft has the final keyword in its name.',
   linkedPage: 'Flags the request unless a linked Confluence page has enough content.',
-  placeholderScan: 'Reads the newest draft and flags placeholder text left in it.',
+  placeholderScan: 'Reads the newest Word drafts (up to 5) and flags placeholder text left in any of them.',
   partyNameMatch: 'Reads the newest draft and flags it when the counterparty name does not appear.',
   signatureBlock: 'Reads the newest draft and flags it when no signature block is found.',
   referencedAttachments:
