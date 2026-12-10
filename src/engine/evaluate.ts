@@ -41,7 +41,7 @@ export function evaluate(
     return { ...base, overall: 'no-definition', flagCount: 0, outcomes: [] };
   }
 
-  const ctx: CheckContext = { snapshot, settings };
+  const ctx: CheckContext = { snapshot, settings, definitionUpdatedAt: definition.updatedAt };
   const active = activeOverrides(overrides, snapshot.issueId);
   const outcomes = definition.checks
     .filter((check) => check.enabled)

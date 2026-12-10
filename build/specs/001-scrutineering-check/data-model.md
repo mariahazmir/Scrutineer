@@ -169,3 +169,27 @@ Override
 - Regex patterns must compile and be ≤ 200 chars, to avoid slow patterns.
 - No duplicate `id` values within a definition.
 - `readyStatusId` must belong to the selected project's workflow.
+
+## Context checks (added 9 Dec, User Story 8)
+
+Eight more check types, with their params in `CheckParamsByType` (src/engine/types.ts):
+
+| Type | Params | Outcome |
+|------|--------|---------|
+| `otherDealNames` | `counterpartyFieldId` | Flag when the newest draft names another request's counterparty (FR-073) |
+| `fieldInDraft` | `fieldId`, `fieldName`, `match: text \| amount` | Flag when the value is not in the newest draft (FR-074) |
+| `priorRequest` | `counterpartyFieldId`, `requestTypeId`, `requestTypeName`, `withinDays?` | Flag with no resolved earlier request (FR-075) |
+| `counterpartyHistory` | `counterpartyFieldId` | Information only (FR-076) |
+| `linkedWorkActive` | `notDoneResolutions?` | Flag when linked work was closed as not done (FR-077) |
+| `approverAuthority` | `source`, `fieldId?`, `approvedValues?`, `groupName?` | Flag a self-approval or an approver outside the group (FR-078) |
+| `playbookCurrent` | `pageUrl` | Information only (FR-079) |
+| `assetRecord` | `counterpartyFieldId`, `objectTypeName`, `statusAttribute?`, `okStatuses?`, `expiryAttribute?` | Flag a missing, unaccepted or expired Assets record (FR-080) |
+
+`INFO_TYPES` = routingHint, counterpartyHistory, playbookCurrent: no owner or fix hint, never counted.
+Every context check in a definition uses the same counterparty field (validated on save).
+
+`IssueSnapshot.context` (`SnapshotContext`) is present only when an enabled check needs it. Each
+part is undefined when not fetched and null when it could not be read ("Could not verify"):
+`otherRequests` (up to 200, newest first, this request excluded by the checks), `linkedIssues`,
+`reporterAccountId`, `approvalActors` and `assetRecords` (keyed by check ID), and `playbookPages`.
+New `DataKind` values: `otherRequests`, `issueLinks`, `approvalHistory`, `playbookPage`, `assets`.

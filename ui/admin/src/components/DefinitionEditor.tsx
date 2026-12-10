@@ -18,11 +18,13 @@ import type {
   RequestTypeRow,
 } from '../types';
 import { CheckParams } from './CheckParams';
-import { newCheck, OWED_BY_OPTIONS, TYPE_HELP, TYPE_LABELS, typeLabel } from './checkTypes';
+import { INFO_TYPES, newCheck, OWED_BY_OPTIONS, TYPE_HELP, TYPE_LABELS, typeLabel } from './checkTypes';
 import { Choice, TextInput, SaveMessage } from './fields';
 
 interface Props {
   row: RequestTypeRow;
+  /** Every request type in the project, for "Earlier request required". */
+  requestTypes?: RequestTypeRow[];
   onClose: () => void;
   onSaved: () => Promise<void>;
 }
@@ -67,7 +69,7 @@ function emptyDefinition(row: RequestTypeRow): DefinitionOfReady {
  * remove checks, with a parameter form per check type. Problems from VALIDATION.details show
  * next to the field they belong to. Nothing is saved until "Save definition".
  */
-export function DefinitionEditor({ row, onClose, onSaved }: Props) {
+export function DefinitionEditor({ row, requestTypes, onClose, onSaved }: Props) {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saved, setSaved] = useState<DefinitionOfReady | null>(null);
@@ -372,7 +374,7 @@ export function DefinitionEditor({ row, onClose, onSaved }: Props) {
                         maxLength={TITLE_MAX}
                         help={`Shown in the panel. ${check.title.length}/${TITLE_MAX}`}
                       />
-                      {check.type !== 'routingHint' && (
+                      {!INFO_TYPES.includes(check.type) && (
                         <>
                           <Choice
                             label="Owed by"
@@ -397,6 +399,7 @@ export function DefinitionEditor({ row, onClose, onSaved }: Props) {
                       <CheckParams
                         check={check}
                         fields={fields}
+                        requestTypes={(requestTypes ?? []).filter((t) => t.id !== row.id)}
                         error={(key) => e(`params.${key}`)}
                         onChange={(params) =>
                           updateCheck(index, { params } as Partial<CheckConfig>)

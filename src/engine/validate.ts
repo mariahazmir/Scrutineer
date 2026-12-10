@@ -5,7 +5,7 @@
  * admin service, not here.
  */
 import type { ValidationDetail } from '../errors';
-import { CHECK_TYPES, OWED_BY, type CheckConfig, type DefinitionOfReady } from './types';
+import { CHECK_TYPES, OWED_BY, isInfoType, type CheckConfig, type DefinitionOfReady } from './types';
 
 export const TITLE_MAX = 80;
 export const FIX_HINT_MAX = 160;
@@ -61,6 +61,7 @@ export function validateDefinition(definition: unknown): ValidationDetail[] {
   }
 
   const seen = new Set<string>();
+  let counterparty: string | null = null;
   def.checks.forEach((raw: unknown, index) => {
     const check = isObject(raw) ? raw : {};
     const checkId = typeof check.id === 'string' && check.id !== '' ? check.id : `#${index + 1}`;
@@ -79,7 +80,7 @@ export function validateDefinition(definition: unknown): ValidationDetail[] {
       return;
     }
     const type = check.type as CheckConfig['type'];
-    const isInfo = type === 'routingHint';
+    const isInfo = isInfoType(type);
 
     if (!isText(check.title)) add('title', 'Give the check a title.');
     else if (check.title.length > TITLE_MAX) {
@@ -100,6 +101,14 @@ export function validateDefinition(definition: unknown): ValidationDetail[] {
 
     const params = isObject(check.params) ? check.params : {};
     for (const problem of paramProblems(type, params)) add(problem.field, problem.message);
+
+    // Context checks compare against other requests by one counterparty field (FR-073..FR-080).
+    if (isText(params.counterpartyFieldId)) {
+      if (counterparty === null) counterparty = params.counterpartyFieldId;
+      else if (counterparty !== params.counterpartyFieldId) {
+        add('params.counterpartyFieldId', 'Use the same counterparty field in every check.');
+      }
+    }
   });
 
   return details;
@@ -197,6 +206,47 @@ function paramProblems(type: CheckConfig['type'], p: Params): { field: string; m
       field('valueFieldId', false);
       number('threshold', false, 'Enter a threshold of 0 or more.');
       text('suggestion', true, 'Enter the routing suggestion to show.');
+      break;
+    case 'otherDealNames':
+    case 'counterpartyHistory':
+      field('counterpartyFieldId', true, 'Choose the counterparty field.');
+      break;
+    case 'fieldInDraft':
+      field('fieldId', true);
+      text('fieldName', true, 'Give the field a name to show in the panel.');
+      if (p.match !== 'text' && p.match !== 'amount') add('match', 'Choose whether to compare text or an amount.');
+      break;
+    case 'priorRequest':
+      field('counterpartyFieldId', true, 'Choose the counterparty field.');
+      text('requestTypeId', true, 'Choose the earlier request type.');
+      text('requestTypeName', true, 'Choose the earlier request type.');
+      number('withinDays', false, 'Enter a number of days, or leave it empty.');
+      break;
+    case 'linkedWorkActive':
+      words('notDoneResolutions', false, 'Add at least one resolution, or leave it empty.');
+      break;
+    case 'approverAuthority':
+      if (p.source !== 'jsm' && p.source !== 'field') add('source', 'Choose where the approval is recorded.');
+      if (p.source === 'field') {
+        field('fieldId', true, 'Choose the approval field.');
+        words('approvedValues', true, 'Add at least one value that counts as approved.');
+      }
+      text('groupName', false, 'Enter a Jira group name, or leave it empty.');
+      break;
+    case 'playbookCurrent':
+      if (!isText(p.pageUrl) || !/^https:\/\/[^/]+\.atlassian\.net\/wiki\//.test(p.pageUrl)) {
+        add('pageUrl', 'Paste the link to a Confluence page on this site.');
+      }
+      break;
+    case 'assetRecord':
+      field('counterpartyFieldId', true, 'Choose the counterparty field.');
+      text('objectTypeName', true, 'Enter the Assets object type, such as Vendor.');
+      text('statusAttribute', false, 'Enter the status attribute name, or leave it empty.');
+      words('okStatuses', false, 'Add at least one accepted status, or leave it empty.');
+      if (isText(p.statusAttribute) && !(Array.isArray(p.okStatuses) && p.okStatuses.length > 0)) {
+        add('okStatuses', 'Add at least one accepted status.');
+      }
+      text('expiryAttribute', false, 'Enter the expiry date attribute name, or leave it empty.');
       break;
   }
   return out;

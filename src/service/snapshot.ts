@@ -18,6 +18,7 @@ import type {
   Settings,
   SkippedDocument,
 } from '../engine/types';
+import { readContext } from './context';
 import type { Ports } from './ports';
 import { todayIn } from './time';
 
@@ -43,6 +44,15 @@ function fieldsOf(check: CheckConfig): string[] {
       return [check.params.dueFieldId || 'duedate'];
     case 'routingHint':
       return [check.params.valueFieldId].filter(isString);
+    case 'otherDealNames':
+    case 'priorRequest':
+    case 'counterpartyHistory':
+    case 'assetRecord':
+      return [check.params.counterpartyFieldId];
+    case 'fieldInDraft':
+      return [check.params.fieldId];
+    case 'approverAuthority':
+      return [check.params.fieldId].filter(isString);
     default:
       return [];
   }
@@ -62,6 +72,8 @@ const DOCUMENT_CHECKS: readonly CheckType[] = [
   'partyNameMatch',
   'signatureBlock',
   'referencedAttachments',
+  'otherDealNames',
+  'fieldInDraft',
 ];
 
 /** True when an enabled check of one of these types is in the definition. */
@@ -205,14 +217,18 @@ export async function buildSnapshot(
     wantApprovals ? ports.getApprovals(issueId, as) : Promise.resolve([]),
     wantPages ? readLinkedPages(issueId, as, ports) : Promise.resolve([]),
   ]);
-  const docs = wantDocuments
-    ? await readDocuments(issue.attachments, as, ports)
-    : { documents: [], skipped: [], attempted: false };
+  const [docs, context] = await Promise.all([
+    wantDocuments
+      ? readDocuments(issue.attachments, as, ports)
+      : Promise.resolve({ documents: [], skipped: [], attempted: false }),
+    readContext(definition, issue, as, ports),
+  ]);
 
   const dataRead: DataKind[] = ['fields', 'attachmentMeta'];
   if (wantApprovals) dataRead.push('approvals');
   if (docs.attempted) dataRead.push('documentText');
   if (wantPages && linkedPages !== null && linkedPages.length > 0) dataRead.push('linkedPage');
+  if (context) dataRead.push(...context.dataRead);
 
   const snapshot: IssueSnapshot = {
     issueId: issue.id,
@@ -229,6 +245,7 @@ export async function buildSnapshot(
     skippedDocuments: docs.skipped,
     today: todayIn(now, settings.timeZone),
     dataRead,
+    ...(context ? { context: context.context } : {}),
   };
   return { snapshot, definition };
 }

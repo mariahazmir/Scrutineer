@@ -90,8 +90,9 @@ export function CheckList({ outcomes, ...actions }: Props) {
   return (
     <Stack as="ul" ref={listRef} xcss={xcss({ padding: 'space.0', margin: 'space.0' })}>
       {outcomes.map((o) => {
-        // A routing hint that applies (FR-020): information only, never a flag.
+        // Information-only rows (FR-020, FR-076, FR-079): never a flag.
         const suggestion = o.info && o.outcome === 'pass';
+        const isRouting = o.type === 'routingHint';
         return (
           <Box as="li" key={o.checkId} xcss={rowStyles}>
             <Inline space="space.100" alignBlock="start">
@@ -106,14 +107,18 @@ export function CheckList({ outcomes, ...actions }: Props) {
                   )}
                   {o.outcome === 'overridden' && <Lozenge appearance="new">Overridden</Lozenge>}
                   {o.outcome === 'na' && <Lozenge>N/A</Lozenge>}
-                  {suggestion && <Lozenge appearance="inprogress">Suggestion</Lozenge>}
+                  {suggestion && (
+                    <Lozenge appearance="inprogress">{isRouting ? 'Suggestion' : 'Information'}</Lozenge>
+                  )}
                 </Inline>
                 <Text color={o.outcome === 'na' ? 'color.text.subtle' : 'color.text'}>
                   {o.reason}
                 </Text>
                 {suggestion && (
                   <Text size="small" color="color.text.subtle">
-                    Information only. A person decides; nothing is reassigned.
+                    {isRouting
+                      ? 'Information only. A person decides; nothing is reassigned.'
+                      : 'Information only. Never counted as a flag.'}
                   </Text>
                 )}
                 {o.evidence && (

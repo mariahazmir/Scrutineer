@@ -7,6 +7,12 @@ export function quotedList(words: readonly string[], conjunction = 'or'): string
   return `${quoted.slice(0, -1).join(', ')} ${conjunction} ${quoted[quoted.length - 1]}`;
 }
 
+/** `a`, `a and b`, `a, b and c` (unquoted). */
+export function andList(names: readonly string[]): string {
+  if (names.length <= 1) return names.join('');
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
 /** 120000 → "120,000"; 1234.5 → "1,234.5". Independent of the runtime locale. */
 export function formatNumber(value: number): string {
   const [whole = '0', fraction] = Math.abs(value).toString().split('.');

@@ -147,6 +147,27 @@ The legal ops lead sees which request types and which checks flag most often ove
 
 ---
 
+### User Story 8 - Context checks across the site (Priority: P2, added 9 Dec)
+
+A request rarely stands alone. The same counterparty has earlier requests, the draft was often copied from another deal, the request is linked to other work, and someone recorded an approval. A preparer sees, before a lawyer opens the request, where it disagrees with what the rest of the Atlassian site already knows: a draft that still names another deal's counterparty, a value in the draft that differs from the request, a required earlier request (such as a signed NDA) that does not exist, linked work that was cancelled, an approval recorded by the requester themself, a vendor that is missing from the Assets register, and a playbook page that changed after the rules were written. Every one of these is a fact with a source, never a legal opinion.
+
+**Why this priority**: The hackathon brief is about context: "AI can think, but knowing what to do takes context." Checks that only look at one ticket sound like a required-field validator. These checks are what no Jira feature does today, and they give the demo its strongest moments.
+
+**Independent Test**: On a vendor request whose draft still names the counterparty of another request in the project, with no resolved NDA request for the same counterparty and a finance approval set by the requester, run the check and confirm three flags, each naming its source (the other request, the missing NDA, the person who set the approval).
+
+**Acceptance Scenarios**:
+
+1. **Given** the newest draft mentions "Globex Corporation" and CLSD-7's counterparty is Globex Corporation, **When** the check runs on an Acme Ltd request, **Then** it flags the name with the file, paragraph and the request it belongs to.
+2. **Given** the request's contract value is 120,000 and the newest draft mentions only 150,000, **When** the check runs, **Then** it flags the mismatch and quotes the amounts the draft does mention.
+3. **Given** the definition requires a resolved NDA request for the same counterparty and none exists, **When** the check runs, **Then** it flags "No resolved NDA request for Acme Ltd was found".
+4. **Given** earlier requests for the same counterparty exist, **When** the check runs, **Then** it lists up to three of them with their type, outcome and date as information, never as a flag.
+5. **Given** the request is linked to an issue resolved as "Won't Do", **When** the check runs, **Then** it flags that the linked work was closed and asks the requester to confirm the request is still needed.
+6. **Given** the finance approval was set by the requester, or by someone outside the configured approver group, **When** the check runs, **Then** it flags who recorded it and when.
+7. **Given** the definition links a Confluence playbook page that was edited after the definition was saved, **When** the check runs, **Then** it shows, as information, that the rules may be out of date.
+8. **Given** the counterparty is missing from the configured Assets object type, or its record's status or expiry date fails, **When** the check runs, **Then** it flags it with the record key and value.
+
+---
+
 ### Edge Cases
 
 - **No definition for the request type**: the result says no definition of ready exists for this request type and points the user to the administrator. The ticket is not marked Ready.
@@ -161,6 +182,11 @@ The legal ops lead sees which request types and which checks flag most often ove
 - **The definition changes after a result was stored**: the stored result keeps the rules it was evaluated with until the next run. The panel notes that the definition has changed since the last run.
 - **Overridden check is removed from the definition**: the override no longer affects the result but stays in history.
 - **Automatic event arrives late** (up to a few minutes): the panel shows the previous result with its time until the new one arrives. The user can run the check manually at any time.
+
+- **Context checks and visibility** *(added 9 Dec)*: other requests and linked issues are searched only within the configured legal project, plus the issues directly linked to the request. Manual and agent runs search as the signed-in user, so a user never sees another request they cannot browse; automatic runs search as the app. Reasons and evidence that name other requests are never shown on the customer portal.
+- **Counterparty field empty**: checks that compare against other requests or Assets are Not applicable ("The counterparty field is empty"). The required-field check covers the missing value.
+- **A name from another deal is part of this deal's name** (for example "Acme" on another request and "Acme Ltd" here): it is ignored, so related names never flag.
+- **Amounts written differently**: "120,000", "120000", "$120,000.00", "USD 120,000" and "120k" all count as the same value. Amounts written in words are not matched.
 
 ## Requirements *(mandatory)*
 
@@ -242,6 +268,18 @@ The legal ops lead sees which request types and which checks flag most often ove
 - **FR-070**: System SHOULD show flag counts by request type and by check for the last 30 days.
 - **FR-071**: Insights MUST NOT show results broken down by person.
 - **FR-072** *(Added 9 Dec)*: Insights SHOULD show, by request type, the share of requests that were Ready at their first check (a request's first Ready or Needs attention result). Older counts without this figure show "–".
+
+**Context checks** *(added 9 Dec, User Story 8)*
+
+- **FR-073**: System SHOULD offer an "other deals' names" check: it flags when the newest draft mentions the counterparty of another request in the legal project (from the 200 most recently created requests in the project, ignoring those with no counterparty), naming the file, paragraph and other request. Names of 4 characters or fewer, and names that contain or are contained in this request's counterparty, are ignored. It reads document text, so it is Not applicable in privacy mode.
+- **FR-074**: System SHOULD offer a "field matches the draft" check for any text or number field: it flags when the field's value does not appear in the newest draft. For numbers it compares amounts written with digits, separators, currency signs or a k/m suffix, and the reason quotes up to three amounts the draft does mention. It reads document text, so it is Not applicable in privacy mode.
+- **FR-075**: System SHOULD offer an "earlier request required" check: it flags when the legal project has no resolved request of the chosen request type for the same counterparty, optionally within a number of days. Requests resolved as cancelled, declined, duplicate, won't do or rejected do not count.
+- **FR-076**: System SHOULD offer a "history with this counterparty" check that lists, as information, up to three other requests in the legal project with the same counterparty, newest first, with their request type, status or resolution and date. It never counts as a flag.
+- **FR-077**: System SHOULD offer a "linked work still active" check: it flags when an issue linked to the request was resolved as cancelled, declined, duplicate, won't do or rejected (the list is configurable), naming the issue and its resolution.
+- **FR-078**: System SHOULD offer an "approval recorded by the right person" check: it flags when the approval (a JSM approval or the approval field) was given by the requester themself, or, when a Jira group is configured, by someone outside that group, naming who recorded it and when. For the approval field, the person is whoever last set it to an approved value, from the issue history.
+- **FR-079**: System SHOULD offer a "playbook unchanged" check: it links a Confluence page and shows, as information, when the page was edited after the definition was last saved. It never counts as a flag.
+- **FR-080**: System SHOULD offer a "counterparty in Assets" check: it looks up the counterparty in a configured JSM Assets object type by name and flags when no object matches, when a configured status attribute is not one of the accepted values, or when a configured expiry date attribute is before today, naming the object key. When Assets cannot be reached it is a Flag with "Could not verify" and the cause.
+- **FR-081**: Every context check MUST state its source in the reason or evidence (the other request's key, the linked issue, the person, the page or the Assets object) and MUST NOT give any legal opinion about the content.
 
 ### Key Entities
 

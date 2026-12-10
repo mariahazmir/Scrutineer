@@ -1,11 +1,13 @@
 import { Stack } from '@atlaskit/primitives';
 import Toggle from '@atlaskit/toggle';
-import type { CheckConfig, FieldOption } from '../types';
+import type { CheckConfig, FieldOption, RequestTypeRow } from '../types';
 import { Choice, FieldPicker, LabeledField, ListInput, NumberInput, TextInput } from './fields';
 
 interface Props {
   check: CheckConfig;
   fields: FieldOption[];
+  /** Other request types in the project, for "Earlier request required". */
+  requestTypes?: RequestTypeRow[];
   /** Validation message for a params key, e.g. error("keywords"). */
   error: (key: string) => string | undefined;
   onChange: (params: Record<string, unknown>) => void;
@@ -17,12 +19,23 @@ function clean(params: Record<string, unknown>): Record<string, unknown> {
 }
 
 /** The parameter form for one check, by type (T062). */
-export function CheckParams({ check, fields, error, onChange }: Props) {
+export function CheckParams({ check, fields, requestTypes = [], error, onChange }: Props) {
   const p = check.params as Record<string, unknown>;
   const set = (patch: Record<string, unknown>) => onChange(clean({ ...p, ...patch }));
   const str = (key: string) => (typeof p[key] === 'string' ? (p[key] as string) : '');
   const num = (key: string) => (typeof p[key] === 'number' ? (p[key] as number) : undefined);
   const list = (key: string) => (Array.isArray(p[key]) ? (p[key] as string[]) : undefined);
+  const counterparty = (
+    <FieldPicker
+      label="Counterparty field"
+      required
+      value={str('counterpartyFieldId') || undefined}
+      fields={fields}
+      onChange={(f) => set({ counterpartyFieldId: f?.id ?? '' })}
+      error={error('counterpartyFieldId')}
+      help="The field that names the other party. Use the same field in every check."
+    />
+  );
 
   switch (check.type) {
     case 'requiredAttachment':
@@ -280,6 +293,175 @@ export function CheckParams({ check, fields, error, onChange }: Props) {
             value={num('threshold')}
             onChange={(threshold) => set({ threshold })}
             error={error('threshold')}
+          />
+        </Stack>
+      );
+    case 'otherDealNames':
+    case 'counterpartyHistory':
+      return counterparty;
+    case 'fieldInDraft':
+      return (
+        <Stack space="space.150">
+          <FieldPicker
+            label="Field"
+            required
+            value={str('fieldId') || undefined}
+            fields={fields}
+            onChange={(f) =>
+              set({
+                fieldId: f?.id ?? '',
+                fieldName: f?.name ?? '',
+                ...(f ? { match: f.type === 'number' ? 'amount' : 'text' } : {}),
+              })
+            }
+            error={error('fieldId') ?? error('fieldName')}
+          />
+          <Choice
+            label="Compare as"
+            required
+            value={p.match as 'text' | 'amount' | undefined}
+            options={[
+              { label: 'An amount (120,000 matches $120,000.00 and 120k)', value: 'amount' },
+              { label: 'Text (case and punctuation ignored)', value: 'text' },
+            ]}
+            onChange={(match) => set({ match })}
+            error={error('match')}
+          />
+        </Stack>
+      );
+    case 'priorRequest':
+      return (
+        <Stack space="space.150">
+          {counterparty}
+          <Choice
+            label="Earlier request type"
+            required
+            value={str('requestTypeId') || undefined}
+            options={requestTypes.map((t) => ({ label: t.name, value: t.id }))}
+            onChange={(id) =>
+              set({ requestTypeId: id, requestTypeName: requestTypes.find((t) => t.id === id)?.name ?? '' })
+            }
+            error={error('requestTypeId') ?? error('requestTypeName')}
+            help="A resolved request of this type for the same counterparty must exist in the project."
+          />
+          <NumberInput
+            label="Within the last (days)"
+            value={num('withinDays')}
+            onChange={(withinDays) => set({ withinDays })}
+            error={error('withinDays')}
+            help="Optional. Leave empty to accept any earlier request."
+          />
+        </Stack>
+      );
+    case 'linkedWorkActive':
+      return (
+        <ListInput
+          label="Resolutions that mean the work is off"
+          value={list('notDoneResolutions')}
+          onChange={(notDoneResolutions) =>
+            set({ notDoneResolutions: notDoneResolutions.length ? notDoneResolutions : undefined })
+          }
+          error={error('notDoneResolutions')}
+          placeholder="Won't Do, Cancelled"
+          help="Optional. Leave empty for Won't Do, Won't Fix, Cancelled, Declined, Duplicate and Rejected."
+        />
+      );
+    case 'approverAuthority': {
+      const fromField = p.source === 'field';
+      return (
+        <Stack space="space.150">
+          <Choice
+            label="Where the approval is recorded"
+            required
+            value={p.source as 'jsm' | 'field' | undefined}
+            options={[
+              { label: 'Jira Service Management approvals', value: 'jsm' },
+              { label: 'A field on the request', value: 'field' },
+            ]}
+            onChange={(source) =>
+              set({ source, ...(source === 'jsm' ? { fieldId: undefined, approvedValues: undefined } : {}) })
+            }
+            error={error('source')}
+          />
+          {fromField && (
+            <>
+              <FieldPicker
+                label="Approval field"
+                required
+                value={str('fieldId') || undefined}
+                fields={fields}
+                onChange={(f) => set({ fieldId: f?.id })}
+                error={error('fieldId')}
+              />
+              <ListInput
+                label="Values that count as approved"
+                required
+                value={list('approvedValues')}
+                onChange={(approvedValues) => set({ approvedValues })}
+                error={error('approvedValues')}
+                placeholder="Approved"
+              />
+            </>
+          )}
+          <TextInput
+            label="Approver group"
+            value={str('groupName')}
+            onChange={(groupName) => set({ groupName })}
+            error={error('groupName')}
+            placeholder="finance-approvers"
+            help="Optional. A Jira group whose members may approve. The requester can never approve their own request."
+          />
+        </Stack>
+      );
+    }
+    case 'playbookCurrent':
+      return (
+        <TextInput
+          label="Playbook page link"
+          required
+          value={str('pageUrl')}
+          onChange={(pageUrl) => set({ pageUrl: pageUrl.trim() })}
+          error={error('pageUrl')}
+          placeholder="https://your-site.atlassian.net/wiki/spaces/LEGAL/pages/123/Vendor+playbook"
+          help="The Confluence page these rules come from."
+        />
+      );
+    case 'assetRecord':
+      return (
+        <Stack space="space.150">
+          {counterparty}
+          <TextInput
+            label="Assets object type"
+            required
+            value={str('objectTypeName')}
+            onChange={(objectTypeName) => set({ objectTypeName })}
+            error={error('objectTypeName')}
+            placeholder="Vendor"
+            help="Objects of this type are matched to the counterparty by name."
+          />
+          <TextInput
+            label="Status attribute"
+            value={str('statusAttribute')}
+            onChange={(statusAttribute) => set({ statusAttribute })}
+            error={error('statusAttribute')}
+            placeholder="Status"
+            help="Optional."
+          />
+          <ListInput
+            label="Accepted statuses"
+            value={list('okStatuses')}
+            onChange={(okStatuses) => set({ okStatuses: okStatuses.length ? okStatuses : undefined })}
+            error={error('okStatuses')}
+            placeholder="Approved"
+            help="Needed when a status attribute is set."
+          />
+          <TextInput
+            label="Expiry date attribute"
+            value={str('expiryAttribute')}
+            onChange={(expiryAttribute) => set({ expiryAttribute })}
+            error={error('expiryAttribute')}
+            placeholder="Review expires"
+            help="Optional. Flags the vendor when this date has passed."
           />
         </Stack>
       );

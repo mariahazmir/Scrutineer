@@ -1,7 +1,15 @@
 import { vi } from 'vitest';
 import type { As, IssueData, RemoteLink } from '../../../src/adapters/jira';
 import { createStore, type KeyValueStore } from '../../../src/adapters/store';
-import type { ApprovalInfo, DefinitionOfReady, Settings } from '../../../src/engine/types';
+import type { Actor, FieldChange, PageVersion } from '../../../src/adapters/context';
+import type {
+  ApprovalInfo,
+  AssetRecord,
+  DefinitionOfReady,
+  LinkedIssue,
+  OtherRequest,
+  Settings,
+} from '../../../src/engine/types';
 import type { Ports } from '../../../src/service/ports';
 
 export function memoryKv(): KeyValueStore & { data: Map<string, unknown> } {
@@ -56,6 +64,15 @@ export interface FakeOptions {
   portalRequest?: { issueId: string; serviceDeskId: string } | null;
   /** Stored issue properties by key. */
   properties?: Record<string, unknown>;
+  // Context checks. A value of "fail" makes that read throw.
+  otherRequests?: OtherRequest[] | 'fail';
+  linkedIssues?: LinkedIssue[] | 'fail';
+  reporter?: Actor | null;
+  approvers?: Actor[];
+  fieldChanges?: FieldChange[];
+  groups?: Record<string, string[]>;
+  pageVersions?: Record<string, PageVersion | null>;
+  assets?: AssetRecord[] | 'fail';
   /** Successive values returned by now(). The last one repeats. */
   times?: string[];
 }
@@ -98,6 +115,23 @@ export async function fakePorts(options: FakeOptions = {}) {
     canBrowseIssue: vi.fn(async () => options.canBrowse ?? true),
     getDisplayNames: vi.fn(async () => options.names ?? {}),
     listRequestTypes: vi.fn(async (_desk: string, _as: As) => options.requestTypes ?? []),
+    searchCounterpartyRequests: vi.fn(async (_p: string, _f: string, _as: As) => {
+      if (options.otherRequests === 'fail') throw new Error('search failed');
+      return options.otherRequests ?? [];
+    }),
+    getLinkedIssues: vi.fn(async (_id: string, _as: As) => {
+      if (options.linkedIssues === 'fail') throw new Error('links failed');
+      return options.linkedIssues ?? [];
+    }),
+    getReporter: vi.fn(async (_id: string, _as: As) => (options.reporter === undefined ? null : options.reporter)),
+    getApprovers: vi.fn(async (_id: string, _as: As) => options.approvers ?? []),
+    getFieldChanges: vi.fn(async (_id: string, _f: string, _as: As) => options.fieldChanges ?? []),
+    getUserGroups: vi.fn(async (accountId: string, _as: As) => options.groups?.[accountId] ?? []),
+    getPageVersion: vi.fn(async (id: string, _as: As) => options.pageVersions?.[id] ?? null),
+    findAssets: vi.fn(async (_t: string, _n: string, _as: As) => {
+      if (options.assets === 'fail') throw new Error('assets failed');
+      return options.assets ?? [];
+    }),
     now: vi.fn(() => new Date(times.length > 1 ? (times.shift() as string) : (times[0] as string))),
   } satisfies Ports;
   return { ports, kv, store };

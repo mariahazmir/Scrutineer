@@ -115,6 +115,7 @@ export default function App() {
                     <DefinitionEditor
                       key={panel.row.id}
                       row={panel.row}
+                      requestTypes={state.requestTypes}
                       onClose={() => {
                         const id = panel.row.id;
                         setPanel(null);

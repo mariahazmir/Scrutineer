@@ -267,6 +267,23 @@ from the 15-day build plan. **Feature freeze: 2026-12-18** (Constitution VII).
 
 ---
 
+## Phase 9b: User Story 8 — Context checks across the site (P2) — 9–17 Dec
+
+**Purpose**: Check the request against what the rest of the site already knows (FR-073 to FR-081). Built on the Jira, JSM, Confluence and Assets REST APIs, not the Teamwork Graph API: that API is in Preview, runs only as the signed-in user and no longer takes free-form queries, so the automatic check and the readiness gate could not use it (research of 9 Dec in docs/DEV.md).
+
+- [x] T113 [US8] Types and contract: add the 8 check types and their params to src/engine/types.ts, the snapshot `context` (otherDeals, counterpartyRequests, linkedIssues, approvalActors, assetRecord, playbookPages) and the new DataKind values; update data-model.md and contracts/engine.md
+- [x] T114 [P] [US8] Tests and implementation for otherDealNames (FR-073) and fieldInDraft (FR-074), including amount parsing, in tests/unit/engine/ and src/engine/checks/
+- [x] T115 [P] [US8] Tests and implementation for priorRequest (FR-075) and counterpartyHistory (FR-076, info only)
+- [x] T116 [P] [US8] Tests and implementation for linkedWorkActive (FR-077), approverAuthority (FR-078), playbookCurrent (FR-079, info only) and assetRecord (FR-080)
+- [x] T117 [US8] Snapshot adapters: project request search by counterparty (JQL, as the user for manual and agent runs, as the app for automatic runs), issue links, approval actors from JSM approvals and the issue changelog, group membership, Confluence page version, Assets AQL lookup. Fetch each source only when the definition uses it, and record it in `dataRead`. Tests in tests/unit/service/
+- [x] T118 [US8] Admin editor: the 8 types with templates, plain help text and their fields (field pickers, request type picker, group name, page URL, Assets object type and attributes), with save-time validation
+- [x] T119 [US8] Panel and portal: definition descriptions for the new types; the portal keeps showing only titles and fix hints, never reasons that name other requests. Rovo agent prompt: mention the new checks
+- [x] T120 [US8] Manifest scopes (`read:cmdb-object:jira` for Assets, plus any others the adapters need), build, deploy and `forge install --upgrade` (the user approves scopes)
+- [x] T121 [US8] Dev site demo data (with the user's OK for site changes): an earlier declined Acme request, a draft naming Globex, a self-recorded approval, a cancelled linked issue, a playbook page, and an Assets vendor record. Add the checks to the demo definitions. Update scripts/seed-demo.mjs and docs/SETUP.md so judges get the same story
+- [x] T122 [US8] Validate the 8 acceptance scenarios of User Story 8 on the dev site and record them in docs/DEV.md
+
+---
+
 ## Phase 10: Polish, Freeze & Submission — 18–22 Dec
 
 **Purpose**: Make sure judges can install it, use it and understand it.

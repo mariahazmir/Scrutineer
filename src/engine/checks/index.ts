@@ -11,6 +11,14 @@ import { reviewerAssigned } from './reviewerAssigned';
 import { routingHint } from './routingHint';
 import { referencedAttachments } from './referencedAttachments';
 import { signatureBlock } from './signatureBlock';
+import { otherDealNames } from './otherDealNames';
+import { fieldInDraft } from './fieldInDraft';
+import { priorRequest } from './priorRequest';
+import { counterpartyHistory } from './counterpartyHistory';
+import { linkedWorkActive } from './linkedWorkActive';
+import { approverAuthority } from './approverAuthority';
+import { playbookCurrent } from './playbookCurrent';
+import { assetRecord } from './assetRecord';
 
 /**
  * The check registry: one implementation per CheckType, each in its own file in this folder.
@@ -30,4 +38,12 @@ export const checkRegistry: CheckRegistry = {
   signatureBlock,
   referencedAttachments,
   routingHint,
+  otherDealNames,
+  fieldInDraft,
+  priorRequest,
+  counterpartyHistory,
+  linkedWorkActive,
+  approverAuthority,
+  playbookCurrent,
+  assetRecord,
 };

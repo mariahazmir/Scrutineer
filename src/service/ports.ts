@@ -26,7 +26,20 @@ import {
   type RequestTypeInfo,
 } from '../adapters/jsm';
 import { createStore, type Store } from '../adapters/store';
-import type { ApprovalInfo } from '../engine/types';
+import {
+  findAssets,
+  getApprovers,
+  getFieldChanges,
+  getLinkedIssues,
+  getPageVersion,
+  getReporter,
+  getUserGroups,
+  searchCounterpartyRequests,
+  type Actor,
+  type FieldChange,
+  type PageVersion,
+} from '../adapters/context';
+import type { ApprovalInfo, AssetRecord, LinkedIssue, OtherRequest } from '../engine/types';
 
 export interface Ports {
   store: Store;
@@ -52,6 +65,15 @@ export interface Ports {
   canBrowseIssue(accountId: string, issueId: string): Promise<boolean>;
   getDisplayNames(accountIds: readonly string[], as: As): Promise<Record<string, string>>;
   listRequestTypes(serviceDeskId: string, as: As): Promise<RequestTypeInfo[]>;
+  // Context checks (User Story 8)
+  searchCounterpartyRequests(projectKey: string, counterpartyFieldId: string, as: As): Promise<OtherRequest[]>;
+  getLinkedIssues(issueId: string, as: As): Promise<LinkedIssue[]>;
+  getReporter(issueId: string, as: As): Promise<Actor | null>;
+  getApprovers(issueId: string, as: As): Promise<Actor[]>;
+  getFieldChanges(issueId: string, fieldId: string, as: As): Promise<FieldChange[]>;
+  getUserGroups(accountId: string, as: As): Promise<string[]>;
+  getPageVersion(pageId: string, as: As): Promise<PageVersion | null>;
+  findAssets(objectTypeName: string, name: string, as: As): Promise<AssetRecord[]>;
   /** The only clock in the app. The engine never reads it (Constitution III). */
   now(): Date;
 }
@@ -74,6 +96,14 @@ export function defaultPorts(): Ports {
     canBrowseIssue,
     getDisplayNames,
     listRequestTypes,
+    searchCounterpartyRequests,
+    getLinkedIssues,
+    getReporter,
+    getApprovers,
+    getFieldChanges,
+    getUserGroups,
+    getPageVersion,
+    findAssets,
     now: () => new Date(),
   };
 }

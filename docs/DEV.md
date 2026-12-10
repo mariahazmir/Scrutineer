@@ -236,3 +236,50 @@ drag its scrollbar rather than using the mouse wheel.
 | 2026-12-09 | Found in V9: placeholder check reads superseded drafts | With Draft_v3 (has `[VENDOR]`) and Draft_v4 (clean) both attached, the placeholder check still flags Draft_v3, while the party-name, signature and schedule checks read only the newest draft. This follows FR-017 ("the text of Word attachments"), but the default fix hint says "in the latest draft", and keeping old drafts attached is common. **Decided (user)**: keep scanning every attached draft, and reword. The vendor preset fix hint is now "Replace every placeholder (such as [VENDOR] or TBC). If one is only in an old draft, remove that draft or override this flag."; the admin default for a new placeholder check says the same without the examples; the panel rule reads "No placeholder text (such as [VENDOR] or TBC) in any attached draft." Saved definitions keep the hint they were saved with, so "Request a contract review" on the dev site still has the old text until it is edited in the admin page |
 | 2026-12-09 | Dev site state after T099 | CLSD-6, 7 and 8 are back in their demo states (CLSD-6 Needs attention (4), definition version 8, privacy mode off). CLSD-9 now has the V5 attachments and is Ready on version 7 (it will show "Definition changed"). New test ticket **CLSD-10** (In Review By Legal, Ready), safe to delete. CLSD-5 has the Scrutineer panel added and a `no-definition` result |
 | 2026-12-09 | Placeholder hint on the dev site (6.18.0–6.20.0) | The new fix hint was typed into the placeholder check of all three saved definitions in the admin page: Request a contract review (version 9), NDA (version 2) and Employment contract (version 2). CLSD-6 re-run: still Needs attention (4), and the placeholder flag shows the new hint. The admin description now reads "Reads the newest Word drafts (up to 5) and flags placeholder text left in any of them." (the other three document checks really do read only the newest draft). **Lesson**: 6.18.0 and 6.19.0 were deployed without `npm run build:ui`, so they shipped the old panel and admin bundles (`ui/*/dist`); 6.20.0 was deployed after a rebuild. Always run `npm run build:ui` before `forge deploy` when anything under `ui/` changed |
+
+## Context checks: research and demo data (9 Dec)
+
+**Why not the Teamwork Graph API.** It is in Preview, `requestTeamworkGraph` exists only on
+`api.asUser()`, new apps cannot send free-form Cypher (only curated or persisted queries), and a
+missing scope returns empty results rather than an error. The automatic check and the readiness
+gate run as the app, so the context checks read the Jira, JSM, Confluence and Assets REST APIs
+instead. They work as the app, and the answers are deterministic.
+
+**Scope.** `read:cmdb-object:jira` (Assets AQL) made 7.0.0 a major version. `forge install --upgrade`
+is needed before the site runs it.
+
+**Workflow finding.** PROC's "Reject" transition closes issues with no resolution, so the
+linked-work and earlier-request checks also count a done status named Rejected, Cancelled and the
+like as "not done".
+
+**JQL finding.** On this site any JQL clause on the Party Name text field (`cf[10169] is not EMPTY`
+or `"Party Name" is not EMPTY`) is rejected with "Your query couldn't be processed", so the project
+search reads the 200 newest requests and drops empty counterparties in code.
+
+**Demo data on one-atlas-antp:**
+
+| Item | What it shows |
+|------|---------------|
+| CLSD-11 "NDA with Acme Ltd", Cancelled, resolution Declined (passed the gate first: NDA draft, assignee, due date) | Earlier request required: no resolved Acme NDA; history lists it |
+| PROC-126 "Onboard Acme Ltd as a data supplier", Rejected, linked to CLSD-6 (relates to) | Linked work still active |
+| CLSD-6 Draft_v4.docx: "USD 150,000", "deliver the services to Globex Corporation" | Field matches the draft (request says 120,000); other deal's names (CLSD-7's Globex) |
+| CLSD-6 finance approval set to Approved by the reporter | Approval recorded by the right person (self-approval) |
+| Confluence LEGAL "Vendor agreement playbook" (page 5111809) | Playbook unchanged (edit it after saving the definition) |
+| Assets schema Business Portfolio, object type Vendor (147): Acme Ltd A_BP-4686 Approved, Review expires 2026-06-30; Globex Corporation A_BP-4687; Initech A_BP-4688 Suspended | Counterparty in Assets (Acme's review has expired) |
+
+**Validation on the dev site (9 Dec, 7.2.0, definition v10 with 19 checks, CLSD-6 run by hand at 6:55 PM):**
+Needs attention (8). The context checks gave:
+
+| Check | Outcome on CLSD-6 |
+|-------|-------------------|
+| No other deal's names | Flag: Draft_v4.docx mentions "Globex Corporation", the counterparty on CLSD-7 ("Globex Corporation" in Draft_v4.docx ¶5 (CLSD-7)) |
+| Contract value matches the draft | Flag: request says 120,000, Draft_v4.docx mentions 150,000 ("USD 150,000" ¶4) |
+| NDA already in place | Flag: no resolved NDA request for Acme Ltd; CLSD-11 is Declined on 2026-12-09 |
+| Earlier requests with this counterparty | Information: CLSD-11 NDA Declined; CLSD-10 and CLSD-9 open |
+| Linked work still going ahead | Flag: PROC-126 closed as Rejected |
+| Approved by someone other than the requester | Flag: the reporter recorded the approval on 2026-12-09 |
+| Playbook unchanged | Information: "Vendor agreement playbook" edited after the rules were saved |
+| Vendor approved in Assets | Flag: A_BP-4686 Acme Ltd, Review expires 2026-06-30 has passed |
+
+Setup notes: the Confluence page read needs `forge install -p Confluence` once (the app's Confluence
+scope); the forge on PATH (14.2.0) fails on `app.rovo`, so use the fnm forge.

@@ -13,7 +13,18 @@ export const TYPE_LABELS: Record<CheckType, string> = {
   signatureBlock: 'Signature block present',
   referencedAttachments: 'Referenced schedules attached',
   routingHint: 'Routing hint (information only)',
+  otherDealNames: "No other deal's names in the draft",
+  fieldInDraft: 'Request field matches the draft',
+  priorRequest: 'Earlier request required',
+  counterpartyHistory: 'History with this counterparty (information only)',
+  linkedWorkActive: 'Linked work still active',
+  approverAuthority: 'Approval recorded by the right person',
+  playbookCurrent: 'Playbook unchanged (information only)',
+  assetRecord: 'Counterparty in Assets',
 };
+
+/** Information-only types: no owner or fix hint (matches the engine's INFO_TYPES). */
+export const INFO_TYPES: readonly CheckType[] = ['routingHint', 'counterpartyHistory', 'playbookCurrent'];
 
 export const TYPE_HELP: Record<CheckType, string> = {
   requiredAttachment:
@@ -30,6 +41,22 @@ export const TYPE_HELP: Record<CheckType, string> = {
   referencedAttachments:
     'Reads the newest draft and flags each schedule, exhibit or annex it refers to that is neither attached nor in the draft.',
   routingHint: 'Shows a routing suggestion. Never flags.',
+  otherDealNames:
+    "Reads the newest draft and flags the counterparty of any other request in this project that it names, which usually means it was copied from another deal.",
+  fieldInDraft:
+    'Reads the newest draft and flags it when a value on the request, such as the contract value or governing law, does not appear in it. Amounts match in any format.',
+  priorRequest:
+    'Flags the request until a request of another type for the same counterparty, such as an NDA, is resolved in this project.',
+  counterpartyHistory:
+    'Lists up to three earlier requests with the same counterparty and how they ended. Never flags.',
+  linkedWorkActive:
+    "Flags the request when an issue linked to it was closed as cancelled, declined, duplicate or won't do.",
+  approverAuthority:
+    'Flags an approval recorded by the requester themself or, if you name a group, by someone outside it. Uses the issue history.',
+  playbookCurrent:
+    'Notes in the panel when the linked Confluence playbook was edited after these rules were saved. Never flags.',
+  assetRecord:
+    'Looks the counterparty up in a JSM Assets object type and flags it when it is missing, its status is not accepted, or its expiry date has passed.',
 };
 
 export const OWED_BY_OPTIONS: { label: string; value: OwedBy }[] = [
@@ -135,6 +162,68 @@ const TEMPLATES: { [T in CheckType]: Omit<Extract<CheckConfig, { type: T }>, 'id
     enabled: true,
     params: { highRisk: false, suggestion: '' },
   },
+  otherDealNames: {
+    type: 'otherDealNames',
+    title: "No other deal's names in the draft",
+    owedBy: 'Preparer',
+    fixHint: 'Replace the other party\'s name with this counterparty, and check the rest of the draft was updated too.',
+    enabled: true,
+    params: { counterpartyFieldId: '' },
+  },
+  fieldInDraft: {
+    type: 'fieldInDraft',
+    title: 'Contract value matches the draft',
+    owedBy: 'Preparer',
+    fixHint: 'Make the value on the request and the value in the draft match.',
+    enabled: true,
+    params: { fieldId: '', fieldName: '', match: 'amount' },
+  },
+  priorRequest: {
+    type: 'priorRequest',
+    title: 'NDA already in place',
+    owedBy: 'Requester',
+    fixHint: 'Raise the earlier request first, or link the existing one and ask legal to override this flag.',
+    enabled: true,
+    params: { counterpartyFieldId: '', requestTypeId: '', requestTypeName: '' },
+  },
+  counterpartyHistory: {
+    type: 'counterpartyHistory',
+    title: 'Earlier requests with this counterparty',
+    fixHint: '',
+    enabled: true,
+    params: { counterpartyFieldId: '' },
+  },
+  linkedWorkActive: {
+    type: 'linkedWorkActive',
+    title: 'Linked work still going ahead',
+    owedBy: 'Requester',
+    fixHint: 'Confirm the request is still needed, then remove the link or ask legal to override this flag.',
+    enabled: true,
+    params: {},
+  },
+  approverAuthority: {
+    type: 'approverAuthority',
+    title: 'Approved by someone other than the requester',
+    owedBy: 'Approver',
+    fixHint: 'Ask an approver who did not raise the request to record the approval.',
+    enabled: true,
+    params: { source: 'field', approvedValues: ['Approved'] },
+  },
+  playbookCurrent: {
+    type: 'playbookCurrent',
+    title: 'Playbook unchanged since these rules were saved',
+    fixHint: '',
+    enabled: true,
+    params: { pageUrl: '' },
+  },
+  assetRecord: {
+    type: 'assetRecord',
+    title: 'Vendor approved in Assets',
+    owedBy: 'Requester',
+    fixHint: 'Ask procurement to add or renew the vendor in Assets.',
+    enabled: true,
+    params: { counterpartyFieldId: '', objectTypeName: 'Vendor' },
+  },
 };
 
 /** A new check of the given type, with an ID not yet used in the definition. */
@@ -160,6 +249,14 @@ export const AVAILABLE_TYPES: ReadonlySet<CheckType> = new Set<CheckType>([
   'signatureBlock',
   'referencedAttachments',
   'routingHint',
+  'otherDealNames',
+  'fieldInDraft',
+  'priorRequest',
+  'counterpartyHistory',
+  'linkedWorkActive',
+  'approverAuthority',
+  'playbookCurrent',
+  'assetRecord',
 ]);
 
 export function typeLabel(type: CheckType): string {

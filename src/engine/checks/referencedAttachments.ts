@@ -9,7 +9,7 @@
  */
 import type { CheckFn, DocumentText, IssueSnapshot } from '../types';
 import { evidenceList, located, readableDocuments } from './documents';
-import { quotedList } from './text';
+import { andList, quotedList } from './text';
 
 /** Numbers (optionally with one letter), 1–2 capital letters, or Roman numerals. */
 const IDENTIFIER = '(\\d{1,3}[A-Za-z]?|[A-Z]{1,2}|[IVX]{1,5})';
@@ -76,11 +76,6 @@ function asHeading(ref: Reference, labels: readonly string[], doc: DocumentText)
     const first = findReferences([text], labels)[0];
     return !!first && text.startsWith(first.text) && first.name.toLowerCase() === ref.name.toLowerCase();
   });
-}
-
-function andList(names: readonly string[]): string {
-  if (names.length <= 1) return names.join('');
-  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
 
 export function missingReferences(

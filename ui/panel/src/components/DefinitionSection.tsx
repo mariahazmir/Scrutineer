@@ -48,6 +48,24 @@ export function describeCheck(check: CheckConfig): string {
     }
     case 'routingHint':
       return check.params.suggestion;
+    case 'otherDealNames':
+      return "The latest draft does not name another request's counterparty.";
+    case 'fieldInDraft':
+      return `${check.params.fieldName} on the request matches the latest draft.`;
+    case 'priorRequest':
+      return `A resolved ${check.params.requestTypeName} request exists for the same counterparty${check.params.withinDays ? ` (last ${check.params.withinDays} days)` : ''}.`;
+    case 'counterpartyHistory':
+      return 'Shows earlier requests with the same counterparty (information only).';
+    case 'linkedWorkActive':
+      return 'No linked work was closed as cancelled or not needed.';
+    case 'approverAuthority':
+      return check.params.groupName
+        ? `The approval was recorded by a member of ${check.params.groupName}, not the requester.`
+        : 'The approval was recorded by someone other than the requester.';
+    case 'playbookCurrent':
+      return 'Notes when the legal playbook changed after these rules were saved (information only).';
+    case 'assetRecord':
+      return `The counterparty is approved in the ${check.params.objectTypeName} list in Assets.`;
   }
 }
 

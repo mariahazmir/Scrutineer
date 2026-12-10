@@ -242,6 +242,8 @@ permissions:
     - read:jira-user
     # Length of linked Confluence pages for the linked-page check (FR-016, research R9).
     - read:page:confluence
+    # Counterparty lookup in JSM Assets for the "Counterparty in Assets" check (FR-080).
+    - read:cmdb-object:jira
   # Atlaskit injects its component styles at runtime; Custom UI's CSP blocks that without this.
   content:
     styles:

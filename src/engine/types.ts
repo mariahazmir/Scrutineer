@@ -20,8 +20,23 @@ export const CHECK_TYPES = [
   'signatureBlock',
   'referencedAttachments',
   'routingHint',
+  // Context checks (User Story 8, FR-073..FR-080)
+  'otherDealNames',
+  'fieldInDraft',
+  'priorRequest',
+  'counterpartyHistory',
+  'linkedWorkActive',
+  'approverAuthority',
+  'playbookCurrent',
+  'assetRecord',
 ] as const;
 export type CheckType = (typeof CHECK_TYPES)[number];
+
+/** Information-only types: never a flag, no owner or fix hint (FR-020, FR-076, FR-079). */
+export const INFO_TYPES: readonly CheckType[] = ['routingHint', 'counterpartyHistory', 'playbookCurrent'];
+export function isInfoType(type: CheckType): boolean {
+  return INFO_TYPES.includes(type);
+}
 
 export const OWED_BY = ['Requester', 'Preparer', 'Approver', 'Reviewer'] as const;
 export type OwedBy = (typeof OWED_BY)[number];
@@ -29,7 +44,29 @@ export type OwedBy = (typeof OWED_BY)[number];
 export type Outcome = 'pass' | 'flag' | 'na' | 'overridden';
 export type Overall = 'ready' | 'attention' | 'no-definition' | 'not-a-request';
 export type Trigger = 'manual' | 'auto' | 'agent';
-export type DataKind = 'fields' | 'attachmentMeta' | 'approvals' | 'documentText' | 'linkedPage';
+export type DataKind =
+  | 'fields'
+  | 'attachmentMeta'
+  | 'approvals'
+  | 'documentText'
+  | 'linkedPage'
+  // Context checks (FR-073..FR-080)
+  | 'otherRequests'
+  | 'issueLinks'
+  | 'approvalHistory'
+  | 'playbookPage'
+  | 'assets';
+
+/** Resolutions that mean "this did not happen" (FR-075, FR-077), compared case-insensitively. */
+export const NOT_DONE_RESOLUTIONS: readonly string[] = [
+  "Won't Do",
+  "Won't Fix",
+  'Cancelled',
+  'Canceled',
+  'Declined',
+  'Duplicate',
+  'Rejected',
+];
 
 export type PresetId = 'nda' | 'vendor' | 'employment' | 'policy';
 
@@ -82,6 +119,34 @@ export interface CheckParamsByType {
   signatureBlock: { markers: string[] };
   referencedAttachments: { labels: string[] };
   routingHint: { highRisk: boolean; valueFieldId?: string; threshold?: number; suggestion: string };
+  // Context checks (FR-073..FR-080)
+  otherDealNames: { counterpartyFieldId: string };
+  fieldInDraft: { fieldId: string; fieldName: string; match: 'text' | 'amount' };
+  priorRequest: {
+    counterpartyFieldId: string;
+    requestTypeId: string;
+    requestTypeName: string;
+    /** Only count requests resolved within this many days. */
+    withinDays?: number;
+  };
+  counterpartyHistory: { counterpartyFieldId: string };
+  linkedWorkActive: { notDoneResolutions?: string[] };
+  approverAuthority: {
+    source: 'jsm' | 'field';
+    /** Required when source = "field". */
+    fieldId?: string;
+    approvedValues?: string[];
+    /** Jira group whose members may approve. Empty = any one but the requester. */
+    groupName?: string;
+  };
+  playbookCurrent: { pageUrl: string };
+  assetRecord: {
+    counterpartyFieldId: string;
+    objectTypeName: string;
+    statusAttribute?: string;
+    okStatuses?: string[];
+    expiryAttribute?: string;
+  };
 }
 
 interface CheckConfigBase {
@@ -178,6 +243,79 @@ export interface IssueSnapshot {
   today: string;
   /** What was actually fetched (FR-021, SC-008). */
   dataRead: DataKind[];
+  /** Context from the rest of the site (User Story 8). Absent when no check needs it. */
+  context?: SnapshotContext;
+}
+
+// ---------------------------------------------------------------------------
+// Snapshot context (User Story 8). Each part is undefined when not fetched, and
+// null when the source could not be read (→ "Could not verify").
+// ---------------------------------------------------------------------------
+
+/** Another request in the legal project, never this one. */
+export interface OtherRequest {
+  key: string;
+  /** The counterparty field's value, as text. */
+  counterparty: string;
+  requestTypeId: string | null;
+  requestTypeName: string | null;
+  statusName: string;
+  /** Jira status category: "new" | "indeterminate" | "done". */
+  statusCategory: string;
+  resolution: string | null;
+  /** YYYY-MM-DD, or null when unresolved. */
+  resolvedOn: string | null;
+  /** YYYY-MM-DD. */
+  createdOn: string;
+}
+
+export interface LinkedIssue {
+  key: string;
+  summary: string;
+  /** How it is linked, from this request's side, e.g. "relates to". */
+  linkType: string;
+  statusName: string;
+  statusCategory: string;
+  resolution: string | null;
+}
+
+export interface ApprovalActor {
+  accountId: string;
+  displayName: string;
+  via: 'jsm' | 'field';
+  /** ISO datetime. */
+  at: string;
+  /** Membership of the configured group; null when no group is configured. */
+  inGroup: boolean | null;
+}
+
+export interface PlaybookPage {
+  url: string;
+  found: boolean;
+  title?: string;
+  /** ISO datetime of the latest version. */
+  lastEdited?: string;
+  lastEditedBy?: string;
+}
+
+export interface AssetRecord {
+  /** The object's key, e.g. "VEN-12". */
+  objectKey: string;
+  label: string;
+  /** Attribute name → first value as text. */
+  attributes: Record<string, string>;
+}
+
+export interface SnapshotContext {
+  /** Requests in the project with the counterparty field filled in (up to 200, newest first). */
+  otherRequests?: OtherRequest[] | null;
+  linkedIssues?: LinkedIssue[] | null;
+  reporterAccountId?: string | null;
+  /** Who recorded the approval(s), keyed by check ID. */
+  approvalActors?: Record<string, ApprovalActor[] | null>;
+  playbookPages?: PlaybookPage[] | null;
+  /** Assets objects matching the counterparty, keyed by check ID. */
+  assetRecords?: Record<string, AssetRecord[] | null>;
 }
 
 // ---------------------------------------------------------------------------
@@ -292,6 +430,8 @@ export interface CheckEvaluation {
 export interface CheckContext {
   snapshot: IssueSnapshot;
   settings: EvaluateInput['settings'];
+  /** When the definition was last saved (ISO), for playbookCurrent. */
+  definitionUpdatedAt?: string;
 }
 
 export type CheckFn<T extends CheckType = CheckType> = (

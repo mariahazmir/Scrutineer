@@ -12,6 +12,7 @@ import {
 } from '../contracts/rovo';
 import { formatNumber, quotedList } from '../engine/checks/text';
 import type { CheckConfig, DefinitionOfReady, ReadinessResult } from '../engine/types';
+import { isInfoType } from '../engine/types';
 
 export const PROCESS_ONLY_LINE = 'Scrutineer checks process steps only, not legal content.';
 
@@ -145,6 +146,24 @@ export function describeCheck(check: CheckConfig): string {
       return `Requires every ${quotedList(check.params.labels)} the newest .docx draft refers to, such as "${check.params.labels[0] ?? 'Schedule'} 2", to be attached or included in the draft.`;
     case 'routingHint':
       return `Suggests routing: ${check.params.suggestion}`;
+    case 'otherDealNames':
+      return "Requires the newest .docx draft not to name another request's counterparty (a sign it was copied from another deal).";
+    case 'fieldInDraft':
+      return `Requires the request's ${check.params.fieldName} to appear in the newest .docx draft.`;
+    case 'priorRequest':
+      return `Requires a resolved ${check.params.requestTypeName} request for the same counterparty${check.params.withinDays ? ` in the last ${check.params.withinDays} days` : ''}.`;
+    case 'counterpartyHistory':
+      return 'Lists earlier requests with the same counterparty and how they ended (information only).';
+    case 'linkedWorkActive':
+      return "Requires that no linked issue was closed as cancelled, declined, duplicate or won't do.";
+    case 'approverAuthority':
+      return check.params.groupName
+        ? `Requires the approval to be recorded by a member of ${check.params.groupName}, not by the requester.`
+        : 'Requires the approval to be recorded by someone other than the requester.';
+    case 'playbookCurrent':
+      return 'Notes when the linked playbook page was edited after these rules were saved (information only).';
+    case 'assetRecord':
+      return `Requires the counterparty to be in the ${check.params.objectTypeName} list in Assets${check.params.okStatuses?.length ? `, with an accepted ${check.params.statusAttribute ?? 'status'}` : ''}${check.params.expiryAttribute ? ` and a ${check.params.expiryAttribute} that has not passed` : ''}.`;
   }
 }
 
@@ -157,7 +176,7 @@ export function toDefinitionExplanation(
     version: definition.version,
     rules: definition.checks.map((c) => ({
       title: c.title,
-      owedBy: c.type === 'routingHint' ? null : (c.owedBy ?? null),
+      owedBy: isInfoType(c.type) ? null : (c.owedBy ?? null),
       enabled: c.enabled,
       plain: describeCheck(c),
     })),

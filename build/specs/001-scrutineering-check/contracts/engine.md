@@ -59,3 +59,18 @@ Normalisation for name matching: lower-case, collapse whitespace, strip `.,;:'"(
 | `legal-14.json` employment, due yesterday, no assignee | preset `employment` | `attention`, flagCount 2: `deadline`, `reviewer` |
 | `legal-12` + active override on `finance-approval` | preset `vendor` | `attention`, flagCount 2, finance outcome `overridden` |
 | `legal-12` with `documents: null` (privacy) | preset `vendor` | flagCount 2, `placeholders` outcome `na` |
+
+## Context checks (added 9 Dec)
+
+The engine stays pure: everything a context check reads arrives in `snapshot.context`, and
+`playbookCurrent` also reads `CheckContext.definitionUpdatedAt` (the definition's `updatedAt`).
+Guarantees on top of the ones above:
+
+- A context check names its source (a request key, a linked issue, a person, a page title or an
+  Assets object key) in its reason or evidence (FR-081). It never comments on legal content.
+- A source that is null gives "Could not verify: … could not be read." (Flag), except for the two
+  information-only types, which give N/A.
+- Names of 4 characters or fewer, and names that contain or are contained in this request's own
+  counterparty, are never reported by `otherDealNames`.
+- Amounts match when they are equal to within 0.005 after reading separators, currency signs and
+  k/m suffixes. Four-digit years and numbers below 100 without a currency sign are not amounts.
