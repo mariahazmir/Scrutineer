@@ -5,8 +5,9 @@ how Scrutineer stands against the Codegeist 2026 brief and a review of the proje
 Official Rules, privacy law expectations and the product's own claims. Terms follow
 [GLOSSARY.md](../../../GLOSSARY.md).
 
-**Status**: decisions taken and not yet applied. The work they create goes into `tasks.md` as Phase
-9c (Q29). No questions are open.
+**Status**: all decisions taken; no questions are open. Constitution 2.0.0, the spec amendments
+(FR-082 to FR-092, SC-011) and the plan's Complexity Tracking are written. The remaining work is
+Phase 9c in `tasks.md` (T124 to T140).
 
 The legal review was an engineering review, not legal advice.
 
@@ -224,3 +225,14 @@ freeze, limited to one day. Recommended: yes. **Answer**: yes.
 
 **Q32. Enter the Teamwork Graph bonus if Q31 ships?** Entering more bonuses is allowed; one
 submission wins at most one. Recommended: yes. **Answer**: yes.
+
+### Round 6: constitution conflicts found while writing Phase 9c
+
+**Q33. Add two more amendments to constitution 2.0.0?** Principle I limited checks to a list of
+mechanical patterns that left out the context checks; Principle IV said data "MUST NOT be sent to
+outside services", but the MCP tools pass results to the AI client a user connects. New wording:
+Principle I allows comparing facts recorded elsewhere on the site (other requests, linked work,
+who recorded an approval, page versions, Assets records) without judging them legally; Principle IV
+says the app's own code uses only the Atlassian platform, and results may reach Rovo and, once an
+administrator turns on MCP, the user's AI client, as summaries only, with the README saying where
+results can go. Recommended: yes. **Answer**: yes.

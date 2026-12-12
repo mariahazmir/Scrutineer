@@ -6,13 +6,16 @@
 
 **Status**: Draft
 
+**Amended**: 2026-12-10, from [decisions-2026-12-10.md](./decisions-2026-12-10.md) (FR-006,
+FR-080, FR-082 to FR-092, SC-011, the context-check visibility edge case and the first assumption)
+
 **Input**: User description: "Scrutineer: a Forge app for Jira Service Management that runs a deterministic readiness check ("Scrutineering Check") on legal tickets before lawyer review, with readiness panel, admin config, auto-trigger, and Rovo agent/action. Source: build/scrutineer-spec.md."
 
 **Source documents**: [scrutineer-spec.md](../../scrutineer-spec.md) (product spec sheet v0.1), [research/](../../../../research/) (avatar, market, value proposition), [competition-brief/](../../../../competition-brief/) (Codegeist 2026 rules and judging).
 
 ## Context
 
-In-house legal teams receive work that is marked "ready for review" but is missing documents, approvals, deadlines or still contains template placeholders. Lawyers re-check everything by hand because a recorded approval only proves someone clicked. Scrutineer checks that the **process** around a legal request is complete at the handoff between the person who prepared it (the preparer) and the lawyer who signs it off (the reviewer). It never judges the law, never blocks work, and gives a reason for every flag.
+In-house legal teams receive work that is marked "ready for review" but is missing documents, approvals, deadlines or still contains template placeholders. Lawyers re-check everything by hand because a recorded approval only proves someone clicked. Scrutineer checks that the **process** around a legal request is complete at the handoff between the person who prepared it (the preparer) and the lawyer who signs it off (the reviewer). It never judges the law, never blocks work unless an administrator adds the readiness gate, and gives a reason for every flag.
 
 **Actors**
 
@@ -183,7 +186,7 @@ A request rarely stands alone. The same counterparty has earlier requests, the d
 - **Overridden check is removed from the definition**: the override no longer affects the result but stays in history.
 - **Automatic event arrives late** (up to a few minutes): the panel shows the previous result with its time until the new one arrives. The user can run the check manually at any time.
 
-- **Context checks and visibility** *(added 9 Dec)*: other requests and linked issues are searched only within the configured legal project, plus the issues directly linked to the request. Manual and agent runs search as the signed-in user, so a user never sees another request they cannot browse; automatic runs search as the app. Reasons and evidence that name other requests are never shown on the customer portal.
+- **Context checks and visibility** *(added 9 Dec, amended 10 Dec)*: other requests and linked issues are searched only within the configured legal project, plus the issues directly linked to the request. Manual and agent runs search as the signed-in user; automatic, Automation and agent-fallback runs search as the app, and their results say "another request in this project" instead of naming it (FR-082). When anyone opens a stored result, requests it names that they cannot see are shown the same way (FR-083). Reasons and evidence that name other requests are never shown on the customer portal.
 - **Counterparty field empty**: checks that compare against other requests or Assets are Not applicable ("The counterparty field is empty"). The required-field check covers the missing value.
 - **A name from another deal is part of this deal's name** (for example "Acme" on another request and "Acme Ltd" here): it is ignored, so related names never flag.
 - **Amounts written differently**: "120,000", "120000", "$120,000.00", "USD 120,000" and "120k" all count as the same value. Amounts written in words are not matched.
@@ -199,7 +202,7 @@ A request rarely stands alone. The same counterparty has earlier requests, the d
 - **FR-003**: System MUST evaluate the ticket against the definition of ready for its request type.
 - **FR-004**: System MUST give every check exactly one outcome (Pass, Flag, Not applicable or Overridden), and every outcome MUST carry a plain-language reason.
 - **FR-005**: Every Flag MUST state the check name, the reason, who owes the fix (Requester, Preparer, Approver or Reviewer) and a fix hint.
-- **FR-006**: The overall result MUST be "Ready" when no check is Flag, and "Needs attention (n)" otherwise, where n is the number of Flags.
+- **FR-006**: The overall result MUST be "Ready" when no check is Flag, and "Needs attention (n)" otherwise, where n is the number of Flags. *(Amended 10 Dec)* Screens show "Ready" as "Ready for review"; the stored value, the search value and the readiness gate are unchanged.
 - **FR-007**: The check MUST be deterministic: the same ticket data, definition and settings always produce the same outcomes.
 - **FR-008**: The check MUST never block a transition, change the ticket's status, assign people or edit ticket content, except for the internal comment in FR-022 and the stored result. The only exception is the optional gate in FR-066, which an administrator must add to a workflow themselves.
 
@@ -278,8 +281,22 @@ A request rarely stands alone. The same counterparty has earlier requests, the d
 - **FR-077**: System SHOULD offer a "linked work still active" check: it flags when an issue linked to the request was resolved as cancelled, declined, duplicate, won't do or rejected (the list is configurable), naming the issue and its resolution.
 - **FR-078**: System SHOULD offer an "approval recorded by the right person" check: it flags when the approval (a JSM approval or the approval field) was given by the requester themself, or, when a Jira group is configured, by someone outside that group, naming who recorded it and when. For the approval field, the person is whoever last set it to an approved value, from the issue history.
 - **FR-079**: System SHOULD offer a "playbook unchanged" check: it links a Confluence page and shows, as information, when the page was edited after the definition was last saved. It never counts as a flag.
-- **FR-080**: System SHOULD offer a "counterparty in Assets" check: it looks up the counterparty in a configured JSM Assets object type by name and flags when no object matches, when a configured status attribute is not one of the accepted values, or when a configured expiry date attribute is before today, naming the object key. When Assets cannot be reached it is a Flag with "Could not verify" and the cause.
+- **FR-080**: System SHOULD offer a "counterparty in Assets" check: it looks up the counterparty in a configured JSM Assets object type by name and flags when no object matches, when a configured status attribute is not one of the accepted values, or when a configured expiry date attribute is before today, naming the object key. *(Amended 10 Dec)* When the site has no Assets, it is Not applicable with "Assets isn't available on this site". When Assets exists but cannot be read (for example the app has no role on the schema), it is a Flag with "Could not verify" and the cause.
 - **FR-081**: Every context check MUST state its source in the reason or evidence (the other request's key, the linked issue, the person, the page or the Assets object) and MUST NOT give any legal opinion about the content.
+
+**Visibility, wording and setup** *(added 10 Dec, [decisions-2026-12-10.md](./decisions-2026-12-10.md))*
+
+- **FR-082** *(Q12)*: Results of runs made as the app (the automatic check, the Automation step and the agent's fallback) MUST NOT name another request in reasons, evidence or the internal comment: no key, counterparty or summary. They say "another request in this project" instead. The outcome itself does not change.
+- **FR-083** *(Q21)*: Each outcome MUST record which other requests it names. When a stored result or its history is shown, details of any named request the viewer cannot see MUST be shown as "another request in this project". The check is not re-run.
+- **FR-084** *(Q13)*: Every outcome's evidence MUST be at most 200 characters and every reason at most a fixed length, both enforced in one place for all check types.
+- **FR-085** *(Q15, Q27)*: Default check titles MUST NOT read as legal conclusions. New defaults: "Earlier NDA request resolved", "Vendor listed in Assets", "Approval not recorded by the requester", "Document attached" and "Quote attached". Saved definitions keep the titles they were saved with.
+- **FR-086** *(Q28)*: One disclaimer, "Scrutineer checks process steps only. It does not review legal content or give legal advice.", MUST appear on the panel, the admin page, the internal comment, the customer portal panel, the Automation step's output, the readiness gate's message and the agent and MCP replies. The agent's refusal line is separate.
+- **FR-087** *(Q15)*: The customer portal panel MUST describe the check as automated ("when Scrutineer last checked the paperwork on this request") and MUST NOT suggest the legal team reviewed it.
+- **FR-088** *(Q24)*: When a check needs Confluence and the app is not installed on Confluence, the reason MUST say so and point to the setup step, instead of a bare "Could not verify".
+- **FR-089** *(Q8)*: The vendor contract preset SHOULD include the context checks that need only field mapping: other deals' names, contract value matches the draft, earlier NDA request resolved, history with this counterparty, linked work still active and approval not recorded by the requester.
+- **FR-090** *(Q26)*: Insights SHOULD show, by request type, the share of requests caught incomplete at their first check (those whose first Ready or Needs attention result was Needs attention), as the page's headline figure.
+- **FR-091** *(Q31, Stretch)*: System MAY offer an information-only "related in Teamwork Graph" check listing Confluence pages related to the request, or the goals it supports when pages are not available. It runs only on runs made as the signed-in user; other runs give Not applicable with the reason. It never counts as a flag.
+- **FR-092** *(Q8, Q23)*: The demo seeder SHOULD create the data for the context-check story (an earlier declined NDA request for the same counterparty, a draft naming another request's counterparty with a different amount, an approval recorded by the requester, a linked request closed as rejected and a playbook page), and the Assets vendor records only when the site has Assets.
 
 ### Key Entities
 
@@ -287,7 +304,7 @@ A request rarely stands alone. The same counterparty has earlier requests, the d
 - **Check Configuration**: one rule within a definition. It has a check type (from the catalogue), its settings (for example a keyword, field, threshold or patterns), a display title, who owes the fix, and whether it is enabled.
 - **Settings**: site-wide choices: the ready-for-review status, privacy mode, and the legal service project.
 - **Readiness Result**: the outcome of one run on one ticket. It has an overall result, a flag count, check outcomes, the time, the trigger, who ran it, the privacy mode state and the version of the definition used.
-- **Check Outcome**: one check's result within a run. It has the check identifier, outcome (Pass, Flag, Not applicable, Overridden), reason, owed-by value and fix hint.
+- **Check Outcome**: one check's result within a run. It has the check identifier, outcome (Pass, Flag, Not applicable, Overridden), reason, owed-by value and fix hint, and the other requests it names, if any (FR-083).
 - **Override**: a reviewer's decision to set aside one flag on one ticket. It has the ticket, the check, the user, the time, the note and whether it is active or removed.
 - **Result History**: the most recent results for a ticket (up to 10).
 
@@ -305,10 +322,11 @@ A request rarely stands alone. The same counterparty has earlier requests, the d
 - **SC-008**: With privacy mode on, no document content is read on any run, verified by checking the record of what each run read.
 - **SC-009**: In a walkthrough, a preparer can say what is missing and who owes it for every flag without asking anyone.
 - **SC-010**: The full demo story (move to review → flags → fix two → override one → Ready → ask agent) runs end to end without errors in a recording under 5 minutes.
+- **SC-011** *(added 10 Dec)*: On a fresh site, after following docs/SETUP.md and running the seeder, the vendor request shows the context-check flags that SETUP lists as expected, and a user who cannot see the other requests sees "another request in this project" in their place.
 
 ## Assumptions
 
-- The product runs on Atlassian's cloud app platform inside Jira Service Management, uses Atlassian's built-in AI chat for the agent, and sends no data to outside services.
+- The product runs on Atlassian's cloud app platform inside Jira Service Management, uses Atlassian's built-in AI chat for the agent, and its own code sends no data to outside services. *(Amended 10 Dec)* Results do reach Rovo's AI and, when an administrator turns on the MCP tools, the AI client a user connects.
 - The legal team uses one service project (the Commercial Legal Service Desk on the dev site). Supporting several legal projects is out of scope for this version.
 - Contract value is a single number field in one currency. Currency conversion is out of scope.
 - If built-in request approvals cannot be read reliably, the "approval recorded" check reads a configured approval field instead.

@@ -37,6 +37,8 @@ from the 15-day build plan. **Feature freeze: 2026-12-18** (Constitution VII).
 | 15 Dec | 7 US6 (P3) | Placeholder scan, party name, privacy mode (needed for the demo) |
 | 16–17 Dec | 8 US5 (P3) | Rovo agent + actions |
 | 17 Dec (only if ahead) | 9 Stretch | Routing hint, signature block, insights, MCP |
+| 9–10 Dec | 9b US8 | Context checks across the site |
+| 10–17 Dec | 9c Decisions of 10 Dec | Privacy fixes, wording, judge setup, notices, impact figure, Teamwork Graph (one day) |
 | **18 Dec** | **FREEZE** → 10 Polish | Freeze review, fresh-site install test, setup docs |
 | 19–20 Dec | 10 Polish | Demo video |
 | 21 Dec | 10 Polish | Devpost submission and install link |
@@ -143,7 +145,7 @@ from the 15-day build plan. **Feature freeze: 2026-12-18** (Constitution VII).
 - [x] T050 [US2] Add the `setOverride` and `removeOverride` resolvers (re-run with trigger `manual` afterwards) and set `canOverride` in `getPanelState`, in src/resolvers/panel.ts
 - [x] T051 [US2] Build the OverrideModal (required note, character counter, keyboard focus trap) and the Overridden row display (who, when, note, Remove) in ui/panel/src/components/OverrideModal.tsx and ui/panel/src/components/CheckList.tsx
 - [x] T052 [US2] Deploy and run quickstart V5–V6. Record the results in docs/DEV.md
-- [ ] T053 [US2] **12 Dec** user validation (SC-009 and the Impact criterion): show the panel on LEGAL-12 and an override to 2–3 in-house lawyers or paralegals. Ask the three questions in research/avatar-module-2.md "Validate before the demo", check whether each person can say what is missing and who owes it for every flag without help, and record findings and quotable lines (with permission) in build/validation/user-feedback.md. Turn anything that changes scope into a spec amendment, not a silent change
+- [ ] T053 [US2] **12 Dec** user validation (SC-009 and the Impact criterion): show the panel on LEGAL-12 and an override to 2–3 in-house lawyers or paralegals. Ask the three questions in research/avatar-module-2.md "Validate before the demo", check whether each person can say what is missing and who owes it for every flag without help, and record findings and quotable lines in build/validation/user-feedback.md. Quote only with written consent using the wording in decisions-2026-12-10.md Q19: each person approves their quote and chooses name, role only or anonymous, confirms no client or employer confidential information, and can withdraw before submission. Raw notes stay out of the repo. Turn anything that changes scope into a spec amendment, not a silent change
 
 **Checkpoint**: US1 and US2 work together. The demo story can now be recorded with seeded definitions.
 
@@ -282,13 +284,60 @@ from the 15-day build plan. **Feature freeze: 2026-12-18** (Constitution VII).
 - [x] T121 [US8] Dev site demo data (with the user's OK for site changes): an earlier declined Acme request, a draft naming Globex, a self-recorded approval, a cancelled linked issue, a playbook page, and an Assets vendor record. Add the checks to the demo definitions. Update scripts/seed-demo.mjs and docs/SETUP.md so judges get the same story
 - [x] T122 [US8] Validate the 8 acceptance scenarios of User Story 8 on the dev site and record them in docs/DEV.md
 
+**Note (10 Dec)**: T121's seeder and SETUP part was not done; it moved to T132 and T134.
+
+---
+
+## Phase 9c: Decisions of 10 Dec — privacy, wording, judge setup, Teamwork Graph — 10–17 Dec
+
+**Purpose**: Apply [decisions-2026-12-10.md](./decisions-2026-12-10.md) (Codegeist fit and legal review) before the freeze: FR-082 to FR-092 and SC-011. Work in the order of the groups below (Q29). T053 runs alongside on 12 Dec. Each task names the decision it comes from.
+
+**Governance**
+
+- [x] T123 (Q2, Q22, Q33) Constitution 2.0.0: Principle I allows comparing facts recorded elsewhere on the site, Principle II "Flag by Default" with the opt-in readiness gate, Principle IV allows results to reach Rovo and admin-enabled MCP clients as summaries, and the app-calls rule allowing context reads in the legal project while results never show a person a request they cannot see. Plan Constitution Check and Complexity Tracking updated; spec FR-006, FR-080, FR-082 to FR-092, SC-011, the visibility edge case and the first assumption amended
+
+**1. Privacy (Q12, Q21)**
+
+- [ ] T124 [US8] Engine: each outcome records the other requests it names (`refs`: key, plus the counterparty or summary used) and, alongside its reason and evidence, a version without them ("another request in this project"). Applies to otherDealNames, priorRequest, counterpartyHistory and linkedWorkActive. The engine stays pure and never learns who is calling. Tests first in tests/unit/engine/contextChecks.test.ts; update src/engine/types.ts, data-model.md and contracts/engine.md (FR-083)
+- [ ] T125 [US8] Service: runs made as the app (trigger, Automation step, Rovo fallback) save and post only the version without other requests' details, including the internal comment from src/service/format.ts (FR-082). The Rovo prompt's rule 7 no longer promises keys on those runs. Tests in tests/unit/service/
+- [ ] T126 [US8] Display: `getPanelState` and `getHistory` in src/resolvers/panel.ts check, as the viewer, which of the stored `refs` they can see (one JQL `key in (...)` search, only when the result names other requests) and swap in the version without details for the rest (FR-083). Tests with a fake viewer who can see some keys and not others. Validate on the dev site with a user who cannot see CLSD-7 (SC-011)
+- [ ] T127 [P] Length limits in one place: `toOutcome` in src/engine/evaluate.ts cuts evidence to 200 characters and reasons to a fixed maximum for every check type (FR-084). Tests
+
+**2. Claims and wording (Q13, Q15, Q27, Q28)**
+
+- [ ] T128 [P] Rename the default titles (FR-085) in ui/admin/src/components/checkTypes.ts (templates and type labels) and src/engine/presets.ts: "Earlier NDA request resolved", "Vendor listed in Assets", "Approval not recorded by the requester", "Document attached", "Quote attached". Show "Ready" as "Ready for review" in the panel, lozenge, Rovo prompt and gate description; keep the stored `ready`, `scrutineerState` and the gate expression unchanged (FR-006). Update tests and golden fixtures that quote titles. Then retype the titles in the three saved dev-site definitions in the admin page and record it in docs/DEV.md
+- [ ] T129 [P] One disclaimer constant (FR-086) in a shared module, used by the panel, admin page, internal comment, portal panel, Automation output, readiness gate message in manifest.yml and contracts/rovo.ts. Portal wording: "As of {when}, when Scrutineer last checked the paperwork on this request." (FR-087). Tests where the strings are built in src/
+- [ ] T130 [P] Claims pass (Q13): README (Privacy section with the agreed wording, which runs act as the app, the 20 check types including the context checks, the Assets scope in "Permissions requested", "same inputs, same result"), docs/SETUP.md, docs/skill.md (context checks and `info[]`), src/rovo/prompt/prompt.md. In ../research: remove "Nobody owns the checkpoint" from mental-models-module-5.md, value-proposition-module-4.md and competitor-analysis-module-0.md, and reword competitor claims as "on the product pages we read on 8 Dec 2026, we found no…"
+
+**3. Judge setup (Q8, Q23, Q24)**
+
+- [ ] T131 [US8] Vendor contract preset gains the six context checks that need only field mapping (FR-089). Update SC-004's expected vendor result, the golden test for LEGAL-12 and the expected results in docs/SETUP.md to the new flag count
+- [ ] T132 [US8] Seeder (FR-092) in scripts/seed-demo.mjs: an earlier NDA request for the same counterparty closed as Declined, the vendor draft naming the NDA request's counterparty with a different amount (Draft_v4), an approval recorded by the reporter, a linked request closed as Rejected, a playbook page in a Confluence space given by `--space`, and, only when `/rest/servicedeskapi/assets/workspace` returns a workspace, a Vendor schema and object type with three objects (one with an expired review). Dry run by default; safe to re-run
+- [ ] T133 [P] [US8] Reasons for missing products: Assets absent → Not applicable "Assets isn't available on this site"; Assets present but unreadable → "Could not verify" naming the Users role on the schema (FR-080); Confluence 403 "not installed" → reason says Scrutineer isn't installed on Confluence and points to the setup step (FR-088). Tests in tests/unit/engine/ and tests/unit/service/
+- [ ] T134 [US8] docs/SETUP.md: a numbered step to install on Confluence as well, an optional step to give the app the Users role on the Vendor schema, the seeder's new options, the context-check expected results, and the repository URL in place of `<repository URL>`
+- [ ] T135 [US8] Run the new seeder against a new project on the dev site, follow SETUP's context steps and record the results in docs/DEV.md. This is the rehearsal for T100
+
+**4. Notices and policy docs (Q17, Q18)**
+
+- [ ] T136 [P] Third-party notices: Spec Kit's licence (check it at github.com/github/spec-kit) next to build/.specify, THIRD-PARTY-NOTICES.md for the Atlaskit (Apache-2.0), React and fflate (MIT) code in the UI bundles and Inter (OFL), and a line in README and LICENSE saying which files are third-party
+- [ ] T137 [P] PRIVACY.md (what is read, what is stored and for how long, who sees results, Rovo and MCP, contact), TERMS.md (as is, process only, not legal advice) and SECURITY.md (how to report a problem). State "no automatic deletion yet" as a known limitation. Link them from README
+
+**5. Impact figure (Q26)**
+
+- [ ] T138 [US7] "Caught incomplete at first check" by request type (FR-090): computed from `firstChecks` and `readyFirstTime` in the getInsights resolver, shown as the Insights headline in ui/admin/src/components/InsightsTab.tsx, labelled as this site's figure. Tests in tests/unit/service/
+
+**6. Teamwork Graph (Q31, Q32), one day at most, last before the freeze**
+
+- [ ] T139 Spike: register a persisted Teamwork Graph query for Confluence pages related to a Jira issue and call it with `api.asUser().requestTeamworkGraph` on CLSD-6. If it returns nothing useful by the end of the day, use the curated `jiraWorkItemGoals` query instead; if neither works, stop and record why. Record the query, scopes and results in docs/DEV.md
+- [ ] T140 [US8] If T139 works: information-only check type `relatedInGraph` (FR-091) with its graph scopes in manifest.yml, an adapter that runs only on runs made as the user (Not applicable with the reason otherwise), the admin editor type and tests. Build, deploy and `forge install --upgrade` (the user approves scopes). Then add the Teamwork Graph bonus to T103
+
 ---
 
 ## Phase 10: Polish, Freeze & Submission — 18–22 Dec
 
 **Purpose**: Make sure judges can install it, use it and understand it.
 
-- [ ] T094 **18 Dec freeze review**: check all 7 constitution principles against the built app. Confirm the dev seed from T038 is gone (no src/dev/ folder, no web trigger in manifest.yml, and no hardcoded field IDs found by searching the code). Check that no UI or README copy claims legal accuracy. Record pass/fail with evidence in build/specs/001-scrutineering-check/checklists/freeze-review.md
+- [ ] T094 **18 Dec freeze review**: check all 7 principles of constitution 2.0.0 against the built app, including the Phase 9c changes. Confirm the dev seed from T038 is gone (no src/dev/ folder, no web trigger in manifest.yml, and no hardcoded field IDs found by searching the code). Check that no UI or README copy claims legal accuracy. Record pass/fail with evidence in build/specs/001-scrutineering-check/checklists/freeze-review.md
 - [x] T095 [P] Write the demo data seeder (creates LEGAL-12/13/14 with fields and fixture attachments via REST) in scripts/seed-demo.mjs (plain Node, no build step; dry run by default, `--apply` to write)
 - [x] T096 [P] Write the judges' setup guide (install link → configure → seed demo data → expected results, under 10 minutes) in docs/SETUP.md, based on build/specs/001-scrutineering-check/quickstart.md
 - [x] T097 [P] Accessibility pass: keyboard-only walkthrough of the panel, override modal and admin editor; icon plus colour on every status. Record the results in docs/DEV.md
@@ -297,8 +346,8 @@ from the 15-day build plan. **Feature freeze: 2026-12-18** (Constitution VII).
 - [x] T099 Run the full quickstart validation V1–V15 and the 10× determinism run (SC-002) on the dev site. Record the results in docs/DEV.md
 - [ ] T100 Fresh-site install test: generate the install link, install on a clean site, follow docs/SETUP.md with a timer (SC-005), and fix any gaps in the docs
 - [x] T101 [P] Write the public README (problem, how it works, architecture, Forge modules used, privacy, setup link) in README.md
-- [ ] T102 **19–20 Dec**: write the demo video script from the research/mental-models-module-5.md skeleton in build/submission/video-script.md. Record a video under 5 minutes with no copyrighted music and upload it to YouTube as public (SC-010)
-- [ ] T103 **21 Dec**: write the Devpost text (description, how it meets the Forge requirement, Apps for Business Teams category, Best Agents bonus write-up, plus the MCP write-up if T093 is done) in build/submission/devpost.md
+- [ ] T102 **19–20 Dec**: write the demo video script from the research/mental-models-module-5.md skeleton in build/submission/video-script.md, led by the context story ("catches the mistakes no single ticket can show you", decisions Q7) and closing on the T138 figure. Show only what docs/SETUP.md lets a judge reproduce, and say "on sites with Assets" for the Assets check. Record a video under 5 minutes with no copyrighted music and upload it to YouTube as public (SC-010)
+- [ ] T103 **21 Dec**: write the Devpost text (description, how it meets the Forge requirement, Apps for Business Teams category, Best Agents bonus write-up, the MCP write-up, and the Teamwork Graph write-up if T140 ships; one line that the engine works for any request type; claims worded as in T130) in build/submission/devpost.md
 - [ ] T104 **21 Dec** (22 Dec 12:00 PST hard deadline): submit on Devpost with the install link, setup instructions, video link and public repo link
 
 ---
@@ -320,6 +369,9 @@ from the 15-day build plan. **Feature freeze: 2026-12-18** (Constitution VII).
   shows 3 flags only after US6.
 - **Stretch (9)** needs everything above. **Polish (10)** starts at the freeze, whatever state
   the work is in.
+- **Phase 9c** runs in its group order. T125 and T126 need T124. T131 needs T128 (new titles in
+  the preset). T134 needs T132 and T133. T135 needs T131 to T134. T140 needs T139. T100 should
+  follow T135.
 
 ### Within Each Story
 
@@ -372,7 +424,9 @@ T040 ResultHeader.tsx | T041 CheckList.tsx | T042 DefinitionSection.tsx
 
 ### If Behind Schedule (cut order)
 
-Cut Stretch (Phase 9) first, then T081 linkedPage, then T080 latestVersion, then T069's
+Cut T139 and T140 (Teamwork Graph) first, then T138, then T136 and T137 down to a short README
+note. Never cut T124 to T126 (privacy), T128 to T130 (wording) or T131 to T135 (judge setup).
+Then cut Stretch (Phase 9), then T081 linkedPage, then T080 latestVersion, then T069's
 servicedeskapi path (use the Jira comment fallback only). Never cut US1, US2, US3, US5, the
 placeholder scan (T073–T078) or the Polish tasks T096, T100, T102–T104.
 

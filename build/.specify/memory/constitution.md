@@ -1,5 +1,24 @@
 <!--
-Sync Impact Report
+Sync Impact Report (2.0.0, 2026-12-10)
+- Version change: 1.0.0 → 2.0.0 (MAJOR: Principle II redefined)
+- Modified principles:
+  II. Flag, Never Block → II. Flag by Default. Blocking is allowed only through the optional
+  readiness gate an administrator adds to a workflow (spec FR-066)
+  I. Process, Never Law: checks may also compare facts recorded elsewhere on the site (other
+  requests, linked work, approval actors, page versions, Assets records), never judge them
+  legally (spec FR-073 to FR-081)
+  IV. Privacy by Default: the app's own code uses only the Atlassian platform; results may reach
+  Rovo and, once an administrator turns on MCP, the AI client a user connects, as summaries only
+  (spec first assumption, FR-065)
+- Modified sections: Platform & Security Constraints. App calls may read other requests in the
+  legal project and issues linked to the request for context checks; results never show a person
+  details of a request they cannot see (spec FR-082, FR-083)
+- Source: build/specs/001-scrutineering-check/decisions-2026-12-10.md, Q2, Q22 and Q33
+- Dependent docs updated: spec.md (FR-082 to FR-092, SC-011), plan.md (Constitution Check,
+  Complexity Tracking), tasks.md (Phase 9c)
+- Deferred TODOs: none
+
+Sync Impact Report (1.0.0, 2026-12-07)
 - Version change: (template, unversioned) → 1.0.0
 - Principles defined (all new):
   I. Process, Never Law
@@ -25,7 +44,9 @@ Scrutineer checks the process around legal work, never the legal content itself.
 
 - Checks MUST be limited to completeness, process steps and mechanical patterns: attachments,
   fields, approvals, reviewers, deadlines, versions, placeholders, name matches and signature
-  sections.
+  sections, and facts about the request recorded elsewhere on the site (other requests, linked
+  work, who recorded an approval, Confluence page versions and Assets records). A check MAY
+  compare these facts but MUST NOT judge what they mean legally.
 - No feature, prompt or output MAY judge legal soundness, assess legal risk, interpret clauses,
   or draft or rewrite legal text.
 - The Rovo agent MUST decline requests for legal opinions and say that it checks process only.
@@ -34,19 +55,22 @@ Scrutineer checks the process around legal work, never the legal content itself.
 Rationale: lawyers distrust AI that touches legal judgement. The narrow scope is the product's
 main reason to be trusted and what sets it apart.
 
-### II. Flag, Never Block
+### II. Flag by Default
 
 Scrutineer informs; humans decide.
 
-- The app MUST NOT block, revert or perform workflow transitions, assign people, or edit ticket
-  content. The only things it writes are its stored results, history, searchable properties and
-  one internal summary comment.
+- The app MUST NOT revert or perform workflow transitions, assign people, or edit ticket content.
+  The only things it writes are its stored results, history, searchable properties and one
+  internal summary comment.
+- The app MUST NOT block a transition, except through the optional readiness gate. An
+  administrator adds the gate to a workflow themselves, and it reads only the stored result.
 - Every flag MUST carry a plain-language reason, who owes the fix and a fix hint.
 - Every flag MUST be overridable with a required note. Overrides MUST be attributed, timestamped
   and kept in history.
 
 Rationale: tools that block get worked around. A reason on every flag is what makes the result
-better than a ticked checkbox.
+better than a ticked checkbox. The gate is opt-in, so a team that wants a hard stop can have one
+without the app imposing it on everyone.
 
 ### III. Deterministic Rules First, AI Explains
 
@@ -69,8 +93,12 @@ Read as little as possible and keep it inside Atlassian.
 - When privacy mode is on, no code path MAY read document text. Content checks MUST report
   Not applicable with the reason "Privacy mode".
 - Each result MUST record which kinds of data the run read.
-- Data MUST stay on the Atlassian platform: app storage and the product APIs only. Data MUST NOT
-  be sent to outside services.
+- The app's own code MUST use only the Atlassian platform: app storage and the product APIs.
+  It MUST NOT send data to outside services.
+- Results MAY reach an AI only through Atlassian's own channels: Rovo, and the MCP tools once a
+  site administrator turns them on, which pass results to the AI client a user connects. These
+  results MUST be summaries (outcomes, reasons and short evidence), never documents, and the
+  README MUST say where results can go.
 - Document text MUST NOT be stored. Only check outcomes and short evidence snippets (for example
   the placeholder found) MAY be stored.
 - The app MUST request only the permission scopes it needs.
@@ -130,8 +158,12 @@ Presentation). A half-built feature costs more than a missing one.
 - Required Forge modules: `jira:issuePanel`, `jira:adminPage`, an issue-updated `trigger`,
   `rovo:agent` and `rovo:action`. Optional: `rovo:mcp`.
 - Product calls that act for a user (panel, agent actions) MUST respect that user's
-  permissions (`asUser`). Calls made as the app (`asApp`, for triggers) MUST only touch the issue
-  that triggered the event.
+  permissions (`asUser`). Calls made as the app (`asApp`, for triggers and Automation) MUST only
+  touch the issue that triggered the event, except that context checks MAY read other requests in
+  the configured legal project and the issues linked to the request.
+- Results MUST NEVER show a person details of a request they cannot see. Results of runs made as
+  the app MUST NOT name other requests, and stored results MUST hide named requests the viewer
+  cannot see.
 - Rovo action payloads MUST stay well under the platform limit (5 MB). Results are summarised,
   never raw documents.
 - Forge LLM APIs MUST NOT be used. The AI comes from Rovo.
@@ -169,4 +201,4 @@ spec, plan and tasks where they conflict. Versioning follows semantic versioning
 Compliance: `/speckit-analyze` treats conflicts with this constitution as CRITICAL. The
 feature-freeze review on 2026-12-18 re-checks all principles against the built app.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-07
+**Version**: 2.0.0 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-10

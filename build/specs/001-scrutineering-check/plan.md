@@ -43,8 +43,9 @@ modules)
 Privacy mode reads no attachment text. Rovo payloads are far below 5 MB. Nothing is blocked or
 transitioned. Feature freeze 2026-12-18, deadline 2026-12-22 12:00 PST
 
-**Scale/Scope**: one legal service project, ≤ ~20 request types, ≤ ~1,000 tickets/month, 10
-check types (+ routing hint), 4 presets
+**Scale/Scope**: one legal service project, ≤ ~20 request types, ≤ ~1,000 tickets/month, 20
+check types on 10 Dec (17 that can flag, 3 information only; a Teamwork Graph check is planned in
+T140), 4 presets
 
 ## Constitution Check
 
@@ -53,14 +54,15 @@ check types (+ routing hint), 4 presets
 | Principle | Gate | Pre-research | Post-design |
 |---|---|---|---|
 | I. Process, Never Law | No check reads documents for meaning. The agent prompt refuses legal opinions | ✅ The check catalogue is mechanical only | ✅ [rovo.md](./contracts/rovo.md) prompt rules 4–6. Engine rules are pattern and metadata only |
-| II. Flag, Never Block | No transitions, assignments or content edits. Overrides need a note and are audited | ✅ | ✅ The only writes are KVS, the issue property and one internal comment. Override log in [data-model.md](./data-model.md) |
+| II. Flag by Default (2.0.0) | No transitions, assignments or content edits. No blocking except the opt-in readiness gate. Overrides need a note and are audited | ✅ | ✅ The only writes are KVS, the issue property and one internal comment. Override log in [data-model.md](./data-model.md). The gate (FR-066) is in Complexity Tracking |
 | III. Deterministic First | A pure engine with one shared entry point. No LLM | ✅ | ✅ `evaluate()` has no I/O or clock ([engine.md](./contracts/engine.md)). The panel, trigger, action and MCP all call `runCheck` |
 | IV. Privacy by Default | Privacy mode means no docx reads. `dataRead` is recorded. No egress. No document text stored | ✅ | ✅ The snapshot builder skips the content endpoint. Evidence ≤ 200 chars. Linked-page body is measured, then thrown away (R9, disclosed in the admin UI) |
 | V. Support, Not Surveillance | No per-person metrics. Preparer can run the check. Owed-by roles | ✅ | ✅ Insights grouped by request type and check only |
 | VI. Native, Installable | Forge + ADS. Presets. Under 10 minutes to set up. Accessible | ✅ | ✅ Presets with field mapping. Colour plus icon. Keyboard-operable ADS components |
 | VII. Scope Discipline | Must → Should → Stretch. Freeze 12-18. Demo uses the manual path | ✅ | ✅ Task phases follow story priorities. MCP and insights are last |
 
-**Result**: PASS. No violations, so Complexity Tracking is empty.
+**Result**: PASS against constitution 1.0.0 at design time. Two later additions departed from it
+and led to the 2.0.0 amendment of 10 Dec; they are justified in Complexity Tracking.
 
 ## Project Structure
 
@@ -189,4 +191,11 @@ serves one directory (research R1).
 
 ## Complexity Tracking
 
-No constitution violations, so this section is empty.
+Both rows were departures from constitution 1.0.0. The 2.0.0 amendment of 10 Dec
+([decisions-2026-12-10.md](./decisions-2026-12-10.md), Q2 and Q22) now allows them, within the
+limits stated.
+
+| Departure | Why it is needed | Simpler alternative rejected because | Limit |
+|---|---|---|---|
+| Readiness gate blocks a transition (FR-066, T108), against 1.0.0 Principle II "MUST NOT block" | Teams that want a hard stop before a lawyer takes a request get one, and it shows the result inside the workflow | Removing the gate deletes a built, working feature before freeze; flagging alone is already the default | Opt-in: an administrator adds it to a workflow. It reads only the stored result and never runs a check |
+| App-identity runs read other requests in the project (FR-073 to FR-077, T117), against 1.0.0 "asApp MUST only touch the issue that triggered the event" | Context checks compare the request with other requests; the automatic check and Automation step run as the app | Skipping context checks on app runs leaves the handoff check without the product's strongest checks | Only the configured legal project and issues linked to the request. App-run results never name other requests (FR-082); stored results hide requests the viewer cannot see (FR-083) |
