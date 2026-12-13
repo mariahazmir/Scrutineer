@@ -22,7 +22,7 @@ export interface AutomationOutput {
   /** "ready", "attention" or "no-definition". */
   overall: 'ready' | 'attention' | 'no-definition';
   flagCount: number;
-  /** "Signed quote attached (Requester); Reviewer assigned (Preparer)", or "" when none. */
+  /** "Quote attached (Requester); Reviewer assigned (Preparer)", or "" when none. */
   flaggedChecks: string;
 }
 

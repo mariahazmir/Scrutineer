@@ -97,7 +97,7 @@ export const PRESETS: readonly Preset[] = [
       {
         id: 'signed-quote',
         type: 'requiredAttachment',
-        title: 'Signed quote attached',
+        title: 'Quote attached',
         owedBy: 'Requester',
         fixHint: 'Attach the signed quote with "quote" in the filename.',
         enabled: true,

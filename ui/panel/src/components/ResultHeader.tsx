@@ -26,7 +26,7 @@ interface Props {
 }
 
 /**
- * Overall result plus the Run button (T040). Ready is green with a check icon and Needs
+ * Overall result plus the Run button (T040). Ready for review is green with a check icon and Needs
  * attention is amber with a warning icon and the count, so colour is never the only signal.
  */
 export function ResultHeader({ result, running, onRun }: Props) {
@@ -65,7 +65,7 @@ function Summary({ result }: { result: ReadinessResult | null }) {
       <Inline space="space.075" alignBlock="center">
         <CheckCircleIcon label="" color={token('color.icon.success')} />
         <Heading size="small" as="h2">
-          Ready
+          Ready for review
         </Heading>
       </Inline>
     );

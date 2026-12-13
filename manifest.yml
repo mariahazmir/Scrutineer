@@ -33,12 +33,12 @@ modules:
         - customer
   # Optional readiness gate. Admins add it to a workflow transition, such as the one that hands
   # a request to its lawyer. It reads only the stored result, so it is instant: the transition
-  # goes ahead when the result is Ready (overridden flags count as resolved) and no newer change
-  # has been made to the request. The check itself never blocks anything (FR-008, FR-066).
+  # goes ahead when the result is Ready for review (overridden flags count as resolved) and no
+  # newer change has been made to the request. The check itself never blocks anything (FR-008, FR-066).
   jira:workflowValidator:
     - key: readiness-gate
       name: Scrutineer readiness gate
-      description: Allows this transition only when the request's latest Scrutineer check is Ready.
+      description: Allows this transition only when the request's latest Scrutineer check is Ready for review.
       projectTypes:
         - company-managed
         - team-managed
@@ -53,7 +53,7 @@ modules:
               : new Date(r.checkedAt).getTime() + 1000 < issue.updated.getTime()
                 ? 'This request changed after its last Scrutineer check. Run the check again in the Scrutineer panel.'
                 : true
-      errorMessage: Scrutineer could not confirm that this request is ready. Run the check in the Scrutineer panel, then try again.
+      errorMessage: Scrutineer could not confirm that this request is ready for review. Run the check in the Scrutineer panel, then try again.
   # Settings and definitions of ready (US3). Jira shows it to Jira admins only; every
   # resolver call also checks ADMINISTER (FR-050).
   jira:adminPage:
@@ -157,9 +157,9 @@ modules:
       function: run-check-fn
       actionVerb: GET
       description: >-
-        Checks whether a Jira Service Management legal request is ready for lawyer review against
-        its team's definition of ready. Returns Ready or Needs attention with a reason and an owner
-        for each missing item. Checks process steps only, never legal content.
+        Checks whether a legal request is ready for lawyer review against its team's definition
+        of ready. Returns Ready for review or Needs attention, with a reason and an owner for each
+        missing item. Checks process steps only, never legal content.
       inputs:
         issueKey:
           title: Issue key

@@ -1,5 +1,5 @@
 /**
- * Approval recorded by the right person (FR-078): the approval was not given by the requester
+ * Approval not recorded by the requester (FR-078): the approval was not given by the requester
  * themself and, when a Jira group is configured, was given by a member of that group.
  * For the approval field, the person is whoever last set it to an approved value.
  */

@@ -18,7 +18,7 @@ export const TYPE_LABELS: Record<CheckType, string> = {
   priorRequest: 'Earlier request required',
   counterpartyHistory: 'History with this counterparty (information only)',
   linkedWorkActive: 'Linked work still active',
-  approverAuthority: 'Approval recorded by the right person',
+  approverAuthority: 'Approval not recorded by the requester',
   playbookCurrent: 'Playbook unchanged (information only)',
   assetRecord: 'Counterparty in Assets',
 };
@@ -69,7 +69,7 @@ export const OWED_BY_OPTIONS: { label: string; value: OwedBy }[] = [
 const TEMPLATES: { [T in CheckType]: Omit<Extract<CheckConfig, { type: T }>, 'id'> } = {
   requiredAttachment: {
     type: 'requiredAttachment',
-    title: 'Signed document attached',
+    title: 'Document attached',
     owedBy: 'Requester',
     fixHint: 'Attach the document, with the keyword in its filename.',
     enabled: true,
@@ -180,7 +180,7 @@ const TEMPLATES: { [T in CheckType]: Omit<Extract<CheckConfig, { type: T }>, 'id
   },
   priorRequest: {
     type: 'priorRequest',
-    title: 'NDA already in place',
+    title: 'Earlier NDA request resolved',
     owedBy: 'Requester',
     fixHint: 'Raise the earlier request first, or link the existing one and ask legal to override this flag.',
     enabled: true,
@@ -203,7 +203,7 @@ const TEMPLATES: { [T in CheckType]: Omit<Extract<CheckConfig, { type: T }>, 'id
   },
   approverAuthority: {
     type: 'approverAuthority',
-    title: 'Approved by someone other than the requester',
+    title: 'Approval not recorded by the requester',
     owedBy: 'Approver',
     fixHint: 'Ask an approver who did not raise the request to record the approval.',
     enabled: true,
@@ -218,7 +218,7 @@ const TEMPLATES: { [T in CheckType]: Omit<Extract<CheckConfig, { type: T }>, 'id
   },
   assetRecord: {
     type: 'assetRecord',
-    title: 'Vendor approved in Assets',
+    title: 'Vendor listed in Assets',
     owedBy: 'Requester',
     fixHint: 'Ask procurement to add or renew the vendor in Assets.',
     enabled: true,

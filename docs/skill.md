@@ -101,7 +101,7 @@ and `SEVERAL_MATCHES` (`candidates` lists them; ask the user which one).
 > **User:** Is CLSD-6 ready for review?
 >
 > **Assistant:** Needs attention (3).
-> - Signed quote attached: no attachment has "quote" in its filename. Owed by the Requester. Fix: attach the signed quote with "quote" in the filename.
+> - Quote attached: no attachment has "quote" in its filename. Owed by the Requester. Fix: attach the signed quote with "quote" in the filename.
 > - …
 >
 > Scrutineer checks process steps only and does not give legal opinions.

@@ -161,7 +161,7 @@ export default function App() {
       {!state.definition && (
         <SectionMessage appearance="warning" title="No definition of ready">
           <Text>
-            This request type has no definition of ready, so Scrutineer cannot mark it Ready. Ask a
+            This request type has no definition of ready, so Scrutineer cannot mark it Ready for review. Ask a
             Jira administrator to add one.
           </Text>
         </SectionMessage>
@@ -206,7 +206,7 @@ const visuallyHidden = {
 } as const;
 
 function resultLabel(result: RunCheckResponse['result']): string {
-  if (result.overall === 'ready') return 'Ready';
+  if (result.overall === 'ready') return 'Ready for review';
   if (result.overall === 'attention') {
     return `Needs attention, ${result.flagCount} ${result.flagCount === 1 ? 'item' : 'items'}`;
   }

@@ -18,9 +18,9 @@ beforeEach(() => {
 });
 
 describe('statusFor', () => {
-  it('shows Ready in green', () => {
+  it('shows Ready for review in green', () => {
     expect(statusFor({ state: 'ready', flags: 0, checkedAt }, true)).toEqual({
-      status: { type: 'lozenge', value: { label: 'Ready', type: 'success' } },
+      status: { type: 'lozenge', value: { label: 'Ready for review', type: 'success' } },
     });
   });
 

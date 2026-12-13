@@ -19,7 +19,7 @@ Manifest keys must be verified against the Forge CLI 14.x template (research R6)
   "flagCount": 3,
   "requestType": "Vendor contract review",
   "flags": [
-    { "check": "Signed quote attached", "reason": "No attachment name contains \"quote\".", "owedBy": "Requester", "fix": "Ask the requester to attach the signed quote." }
+    { "check": "Quote attached", "reason": "No attachment name contains \"quote\".", "owedBy": "Requester", "fix": "Ask the requester to attach the signed quote." }
   ],
   "overridden": [ { "check": "...", "by": "Dana R.", "note": "..." } ],
   "passed": ["Contract value filled", "Reviewer assigned", "Deadline set"],

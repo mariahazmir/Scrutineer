@@ -36,7 +36,7 @@ describe('formatInternalComment', () => {
       result(
         [
           outcome({
-            title: 'Signed quote attached',
+            title: 'Quote attached',
             outcome: 'flag',
             reason: 'No attachment has "quote" in its filename.',
             owedBy: 'Requester',
@@ -55,7 +55,7 @@ describe('formatInternalComment', () => {
     expect(text).toBe(
       [
         'Scrutineer: Needs attention (2)',
-        '• Signed quote attached: No attachment has "quote" in its filename (owed by Requester)',
+        '• Quote attached: No attachment has "quote" in its filename (owed by Requester)',
         '• Finance approval recorded: The value 120,000 is above 50,000, and no approval is recorded (owed by Approver)',
         'Scrutineer checks process steps only, not legal content.',
       ].join('\n'),

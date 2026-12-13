@@ -301,3 +301,27 @@ scope); the forge on PATH (14.2.0) fails on `app.rovo`, so use the fnm forge.
     user works.
   - **Still to do (SC-011):** the hidden case needs a second account that cannot see CLSD-7. It is
     covered by tests (tests/unit/resolvers/panel.test.ts).
+
+## Titles and "Ready for review" (T128, 13 Dec)
+
+- **New default titles (FR-085):**
+  - "Earlier NDA request resolved" (was "NDA already in place")
+  - "Vendor listed in Assets" (was "Vendor approved in Assets")
+  - "Approval not recorded by the requester" (type label and template; was "Approval recorded by
+    the right person" / "Approved by someone other than the requester")
+  - "Document attached" (was "Signed document attached")
+  - "Quote attached" (vendor preset; was "Signed quote attached")
+- **"Ready for review" (FR-006):** shown in the panel heading, the panel's screen-reader result, the
+  issue lozenge, the gate's description and error message, and Rovo rule 2. The stored `ready`,
+  the `scrutineer.readiness` property and the gate expression are unchanged.
+- **Manifest limit:** Forge rejects a Rovo action description over 255 characters. Adding "for
+  review" made it 259, and lint reported it as two errors (the length, then "action required
+  properties"). It is now 240.
+- **Dev site, 13 Dec:**
+  - **Retyped titles:** in "Request a contract review" (saved as version 11): Quote attached,
+    Earlier NDA request resolved, Approval not recorded by the requester, Vendor listed in Assets.
+  - **Unchanged:** Employment contract and NDA use none of the old titles, so they stay at version 2.
+  - **"Ready for review":** CLSD-11 (last check Ready) shows it in the panel heading and the issue
+    lozenge.
+  - **Deploy:** needed three tries: the description length error, then a "fetch failed" upload
+    during a spell of connection resets.

@@ -25,7 +25,7 @@ const lozenge = (label: string, type: LozengeType): ContextStatus => ({
 /** Pure: the lozenge for a stored summary. `inProject` is false outside Scrutineer's project. */
 export function statusFor(summary: ReadinessSummary | null, inProject: boolean): ContextStatus {
   if (!summary) return inProject ? lozenge('Not checked', 'default') : {};
-  if (summary.state === 'ready') return lozenge('Ready', 'success');
+  if (summary.state === 'ready') return lozenge('Ready for review', 'success');
   if (summary.state === 'attention') return lozenge(summary.flags === 1 ? '1 flag' : `${summary.flags} flags`, 'moved');
   return {};
 }

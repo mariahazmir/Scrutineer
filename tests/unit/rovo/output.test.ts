@@ -212,7 +212,7 @@ describe('toDefinitionExplanation', () => {
     expect(out.requestType).toBe('Request a contract review');
     expect(out.version).toBe(3);
     expect(out.rules[0]).toEqual({
-      title: 'Signed quote attached',
+      title: 'Quote attached',
       owedBy: 'Requester',
       enabled: true,
       plain: 'Requires an attachment whose name contains "quote".',

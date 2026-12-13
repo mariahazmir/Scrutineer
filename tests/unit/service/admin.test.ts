@@ -243,7 +243,7 @@ describe('saveDefinition', () => {
         {
           id: 'signed-quote',
           type: 'requiredAttachment',
-          title: 'Signed quote attached',
+          title: 'Quote attached',
           owedBy: 'Requester',
           fixHint: 'Attach it.',
           enabled: true,
