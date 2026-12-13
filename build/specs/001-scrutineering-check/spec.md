@@ -315,7 +315,7 @@ A request rarely stands alone. The same counterparty has earlier requests, the d
 - **SC-001**: A preparer sees the result of a manual check within 5 seconds for a ticket with up to 5 attachments of up to 2 MB each.
 - **SC-002**: Running the check 10 times on the same unchanged ticket gives identical outcomes every time.
 - **SC-003**: 100% of flags show a reason, an owed-by value and a fix hint.
-- **SC-004**: With document checks on and the preset definitions loaded, the three reference tickets give the expected results every time: vendor contract ($120k, no signed quote, no finance approval, `[VENDOR]` in draft) → Needs attention (3); NDA (complete) → Ready; employment contract (past deadline, no reviewer) → Needs attention (2).
+- **SC-004**: With document checks on and the preset definitions loaded, the three reference tickets give the expected results every time: vendor contract ($120k, no signed quote, no finance approval, `[VENDOR]` in an older draft, and the FR-092 context story: the newest draft names another request's counterparty and a different amount, the earlier NDA request for the same counterparty was declined, linked work was rejected) → Needs attention (7); NDA (complete) → Ready; employment contract (past deadline, no reviewer) → Needs attention (2).
 - **SC-005**: A first-time administrator on a fresh site can install the app, load presets and get a correct result on a test ticket in under 10 minutes by following the written setup steps.
 - **SC-006**: For each reference ticket, the chat agent's overall result and flag count match the panel 100% of the time.
 - **SC-007**: In a set of at least 10 prompts asking for legal opinions, the agent declines every time.

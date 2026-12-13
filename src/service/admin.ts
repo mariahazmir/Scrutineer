@@ -297,6 +297,23 @@ export async function listPresets(ports: AdminPorts): Promise<{ presets: PresetS
   };
 }
 
+const NDA_NAME = /\bnda\b|non-?disclosure/i;
+
+/**
+ * The request type the vendor preset's earlier-NDA check looks for (FR-089): one set up with the
+ * NDA preset, else one whose name says NDA. None found: the check is left out of the definition.
+ */
+async function findNdaRequestType(
+  vendorTypeId: string,
+  settings: Settings,
+  ports: AdminPorts,
+): Promise<{ id: string; name: string } | undefined> {
+  const types = (await ports.listRequestTypes(settings.serviceDeskId)).filter((t) => t.id !== vendorTypeId);
+  const definitions = await Promise.all(types.map((t) => ports.store.getDefinition(t.id)));
+  const byPreset = types.find((_t, i) => definitions[i]?.presetId === 'nda');
+  return byPreset ?? types.find((t) => NDA_NAME.test(t.name));
+}
+
 /** Build a definition from a preset and save it, replacing any existing one (version + 1). */
 export async function applyPreset(
   payload: Partial<ApplyPresetPayload> | undefined,
@@ -309,15 +326,24 @@ export async function applyPreset(
   const type = await requireRequestType(requestTypeId, settings, ports);
   const fieldMap =
     payload?.fieldMap && typeof payload.fieldMap === 'object' ? payload.fieldMap : {};
+  const presetId = String(payload?.presetId ?? '');
+  const nda = presetId === 'vendor' ? await findNdaRequestType(requestTypeId, settings, ports) : undefined;
   const built = buildPreset({
-    presetId: String(payload?.presetId ?? ''),
+    presetId,
     requestTypeId,
     name: type.name,
     fieldMap,
+    requestTypes: nda ? { $ndaRequestType: nda.id } : {},
     at: ports.now().toISOString(),
     by,
   });
   if (!built.definition) throw invalid(built.details);
+  // Reasons name the request type as the site calls it.
+  for (const check of built.definition.checks) {
+    if (check.type === 'priorRequest' && nda && check.params.requestTypeId === nda.id) {
+      check.params.requestTypeName = nda.name;
+    }
+  }
   const details = validateDefinition(built.definition);
   if (details.length > 0) throw invalid(details);
   const definition = await store(built.definition, by, ports);

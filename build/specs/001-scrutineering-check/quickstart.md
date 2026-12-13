@@ -57,7 +57,7 @@ steps are in `docs/SETUP.md`.
 
 | # | Story | Steps | Expected |
 |---|---|---|---|
-| V1 | US1 | Open LEGAL-12 → panel → **Run check** | Needs attention (3): signed quote (Requester), finance approval (Approver), `[VENDOR]` ¶n (Preparer). Each flag has a reason and fix hint. Result in < 5 s |
+| V1 | US1 | Open LEGAL-12 → panel → **Run check** | Needs attention (7): signed quote (Requester), finance approval (Approver), `[VENDOR]` ¶n (Preparer), another deal's name and a different value in Draft_v4 (Preparer), earlier NDA declined (Requester), linked work rejected (Requester). Each flag has a reason and fix hint. Result in < 5 s |
 | V2 | US1 | Run on LEGAL-13, then LEGAL-14 | Ready, then Needs attention (2): deadline and reviewer |
 | V3 | US1 | Run LEGAL-12 ten times with no changes | Identical outcomes every time (SC-002) |
 | V4 | US1 | Expand **Definition of ready** on LEGAL-12 | All vendor rules listed, including ones that are N/A |

@@ -13,6 +13,13 @@
   },
   "attachments": [
     {
+      "id": "20002",
+      "filename": "Draft_v4.docx",
+      "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "size": 48990,
+      "created": "2026-12-09T18:41:00.000+0800"
+    },
+    {
       "id": "20001",
       "filename": "Draft_v3.docx",
       "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -23,6 +30,24 @@
   "approvals": [],
   "linkedPages": [],
   "documents": [
+    {
+      "attachmentId": "20002",
+      "filename": "Draft_v4.docx",
+      "paragraphs": [
+        "MASTER SERVICES AGREEMENT",
+        "This Master Services Agreement is made between Example Co Limited and Acme Ltd.",
+        "1. Services",
+        "The Supplier shall provide the Services described in Schedule 1.",
+        "2. Fees",
+        "The total fees under this Agreement are 150,000, payable within 30 days of invoice.",
+        "3. Confidentiality",
+        "This Agreement replaces the confidentiality terms agreed with Globex Corporation.",
+        "4. Governing law",
+        "This Agreement is governed by the laws of England and Wales.",
+        "Signed for and on behalf of Example Co Limited",
+        "Signed for and on behalf of Acme Ltd"
+      ]
+    },
     {
       "attachmentId": "20001",
       "filename": "Draft_v3.docx",
@@ -50,5 +75,53 @@
   ],
   "skippedDocuments": [],
   "today": "2026-12-10",
-  "dataRead": ["fields", "attachmentMeta", "approvals", "documentText"]
+  "dataRead": [
+    "fields",
+    "attachmentMeta",
+    "approvals",
+    "documentText",
+    "otherRequests",
+    "issueLinks",
+    "approvalHistory"
+  ],
+  "context": {
+    "otherRequests": [
+      {
+        "key": "LEGAL-13",
+        "counterparty": "Globex Corporation",
+        "requestTypeId": "26",
+        "requestTypeName": "NDA",
+        "statusName": "Waiting for support",
+        "statusCategory": "indeterminate",
+        "resolution": null,
+        "resolvedOn": null,
+        "createdOn": "2026-12-09"
+      },
+      {
+        "key": "LEGAL-9",
+        "counterparty": "Acme Ltd",
+        "requestTypeId": "26",
+        "requestTypeName": "NDA",
+        "statusName": "Declined",
+        "statusCategory": "done",
+        "resolution": "Declined",
+        "resolvedOn": "2026-11-20",
+        "createdOn": "2026-11-12"
+      }
+    ],
+    "linkedIssues": [
+      {
+        "key": "PROC-7",
+        "summary": "Onboard Acme Ltd as a supplier",
+        "linkType": "relates to",
+        "statusName": "Rejected",
+        "statusCategory": "done",
+        "resolution": "Rejected"
+      }
+    ],
+    "reporterAccountId": "acc-sam",
+    "approvalActors": {
+      "approver-authority": []
+    }
+  }
 }

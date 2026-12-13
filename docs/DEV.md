@@ -376,3 +376,35 @@ Checked each claim against the code, using the wording agreed in Q13.
   - **Competitor claims:** reworded as "on the product pages we read on 8 Dec 2026, we found
     no…".
   - **Marked as since added:** the portal panel and "ready at first check".
+
+## Vendor preset context checks (T131, 14 Dec)
+
+- **New checks:** the vendor preset gains the six context checks that need only field mapping
+  (FR-089), after the existing eight. They use the T128 titles:
+  - `other-deal-names`
+  - `value-in-draft` (amount match on `$contractValue`)
+  - `earlier-nda`
+  - `linked-work`
+  - `approver-authority`
+  - `counterparty-history` (information only)
+- **Approval source:** `approver-authority` uses source `jsm`, the same as the finance
+  approval check, so it needs no extra field.
+- **The NDA request type** for `earlier-nda` is not a field, so the admin never maps it. The
+  preset says `$ndaRequestType`, and `applyPreset` in src/service/admin.ts fills it in:
+  - **First choice:** the request type set up with the NDA preset.
+  - **Otherwise:** one whose name matches NDA or non-disclosure.
+  - **The reason text** uses the site's own name for that request type.
+  - **None found:** the check is left out of the definition, and the admin can add it by hand.
+- **Golden LEGAL-12:** the fixture now carries the FR-092 story that T132's seeder must create.
+  - **Draft_v4 (newest):** names LEGAL-13's Globex Corporation and says 150,000.
+  - **LEGAL-9:** an earlier Acme NDA, Declined.
+  - **PROC-7:** linked, Rejected.
+  - **Approvals:** none recorded, so `approver-authority` is N/A.
+  - **Expected result:** Needs attention (7), and 4 in privacy mode. SC-004, contracts/engine.md,
+    quickstart V1 and SETUP §6 now say 7.
+- **For T132:** until the seeder makes this data, a seeded LEGAL-12 will not show 7.
+  - **Approval by the requester:** if the seeder records the finance approval as the reporter,
+    `finance-approval` passes and `approver-authority` flags instead, so the count stays 7.
+  - **Any other approval** would make it 8.
+- **Not deployed:** no live check is possible without the T132 seeder; T135 covers it.
+  565 tests pass.

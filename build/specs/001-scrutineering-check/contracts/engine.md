@@ -54,11 +54,11 @@ Normalisation for name matching: lower-case, collapse whitespace, strip `.,;:'"(
 
 | Fixture | Definition | Expected |
 |---|---|---|
-| `legal-12.json` vendor, $120k, no "quote" attachment, no approval, draft contains `[VENDOR]` | preset `vendor` | `attention`, flagCount 3: `signed-quote`, `finance-approval`, `placeholders` |
+| `legal-12.json` vendor, $120k, no "quote" attachment, no approval, Draft_v3 contains `[VENDOR]`; Draft_v4 (newest) names LEGAL-13's Globex Corporation and says 150,000; earlier Acme NDA LEGAL-9 Declined; linked PROC-7 Rejected | preset `vendor` (with the FR-089 context checks) | `attention`, flagCount 7: `signed-quote`, `finance-approval`, `placeholders`, `other-deal-names`, `value-in-draft`, `earlier-nda`, `linked-work`; `approver-authority` N/A; `counterparty-history` information only |
 | `legal-13.json` NDA complete | preset `nda` | `ready`, flagCount 0 |
 | `legal-14.json` employment, due yesterday, no assignee | preset `employment` | `attention`, flagCount 2: `deadline`, `reviewer` |
-| `legal-12` + active override on `finance-approval` | preset `vendor` | `attention`, flagCount 2, finance outcome `overridden` |
-| `legal-12` with `documents: null` (privacy) | preset `vendor` | flagCount 2, `placeholders` outcome `na` |
+| `legal-12` + active override on `finance-approval` | preset `vendor` | `attention`, flagCount 6, finance outcome `overridden` |
+| `legal-12` with `documents: null` (privacy) | preset `vendor` | flagCount 4, `placeholders`, `other-deal-names` and `value-in-draft` outcome `na` |
 
 ## Context checks (added 9 Dec)
 

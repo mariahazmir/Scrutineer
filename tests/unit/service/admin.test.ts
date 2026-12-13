@@ -20,7 +20,7 @@ import {
   saveSettings,
   type AdminPorts,
 } from '../../../src/service/admin';
-import { fieldMap } from '../engine/fixtures';
+import { fieldMap, requestTypeMap } from '../engine/fixtures';
 import { memoryKv, SETTINGS } from './fakePorts';
 
 const NOW = '2026-12-13T02:00:00.000Z';
@@ -318,7 +318,7 @@ describe('applyPreset', () => {
       'admin-1',
       ports,
     );
-    const expected = resolvePresetFields(getPreset('vendor')!, fieldMap).checks;
+    const expected = resolvePresetFields(getPreset('vendor')!, fieldMap, requestTypeMap).checks;
     expect(definition).toMatchObject({
       name: 'Request a contract review',
       version: 1,
@@ -337,6 +337,38 @@ describe('applyPreset', () => {
       ports,
     );
     expect(definition.version).toBe(2);
+  });
+
+  it("fills in the site's NDA request type for the earlier-NDA check (FR-089)", async () => {
+    const { ports } = await adminPorts();
+    const { definition } = await applyPreset({ presetId: 'vendor', requestTypeId: '25', fieldMap }, 'a', ports);
+    expect(definition.checks.find((c) => c.id === 'earlier-nda')?.params).toMatchObject({
+      requestTypeId: '26',
+      requestTypeName: 'NDA',
+    });
+  });
+
+  it('prefers the request type that uses the NDA preset, whatever its name', async () => {
+    const { ports, store } = await adminPorts();
+    ports.listRequestTypes.mockResolvedValue([
+      { id: '25', name: 'Request a contract review' },
+      { id: '26', name: 'NDA (old)' },
+      { id: '27', name: 'Confidentiality agreement' },
+    ]);
+    await applyPreset({ presetId: 'nda', requestTypeId: '27', fieldMap }, 'a', ports);
+    const { definition } = await applyPreset({ presetId: 'vendor', requestTypeId: '25', fieldMap }, 'a', ports);
+    expect(definition.checks.find((c) => c.id === 'earlier-nda')?.params).toMatchObject({
+      requestTypeId: '27',
+      requestTypeName: 'Confidentiality agreement',
+    });
+    expect(await store.getDefinition('27')).toMatchObject({ presetId: 'nda' });
+  });
+
+  it('leaves the earlier-NDA check out when no request type looks like an NDA', async () => {
+    const { ports } = await adminPorts();
+    ports.listRequestTypes.mockResolvedValue([{ id: '25', name: 'Request a contract review' }]);
+    const { definition } = await applyPreset({ presetId: 'vendor', requestTypeId: '25', fieldMap }, 'a', ports);
+    expect(definition.checks.map((c) => c.id)).not.toContain('earlier-nda');
   });
 
   it('refuses unmapped placeholders', async () => {

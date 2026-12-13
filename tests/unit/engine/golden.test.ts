@@ -55,11 +55,27 @@ describe('golden fixtures', () => {
     expectWellFormed(result);
   });
 
-  it('LEGAL-12 is attention with flagCount 3: signed-quote, finance-approval, placeholders', () => {
+  it('LEGAL-12 is attention with flagCount 7: the three paperwork flags and four from the site (FR-089)', () => {
     const result = run(golden.legal12(), 'vendor');
     expect(result.overall).toBe('attention');
-    expect(result.flagCount).toBe(3);
-    expect(flagged(result)).toEqual(['signed-quote', 'finance-approval', 'placeholders']);
+    expect(result.flagCount).toBe(7);
+    expect(flagged(result)).toEqual([
+      'signed-quote',
+      'finance-approval',
+      'placeholders',
+      'other-deal-names',
+      'value-in-draft',
+      'earlier-nda',
+      'linked-work',
+    ]);
+    const byId = Object.fromEntries(result.outcomes.map((o) => [o.checkId, o]));
+    expect(byId['other-deal-names']?.reason).toContain('Globex Corporation');
+    expect(byId['value-in-draft']?.reason).toMatch(/150,000/);
+    expect(byId['earlier-nda']?.reason).toContain('LEGAL-9');
+    expect(byId['linked-work']?.reason).toContain('PROC-7');
+    // No approval recorded yet, so there is no one to check; history is information only.
+    expect(byId['approver-authority']?.outcome).toBe('na');
+    expect(byId['counterparty-history']).toMatchObject({ outcome: 'pass', info: true });
     const placeholders = result.outcomes.find((o) => o.checkId === 'placeholders');
     expect(placeholders).toMatchObject({
       owedBy: 'Preparer',
@@ -68,14 +84,15 @@ describe('golden fixtures', () => {
     expect(result.outcomes.find((o) => o.checkId === 'party-name')?.outcome).toBe('pass');
   });
 
-  it('LEGAL-12 in privacy mode (documents null) has 2 flags and placeholders N/A', () => {
+  it('LEGAL-12 in privacy mode (documents null) has 4 flags and the draft checks N/A', () => {
     const snapshot = {
       ...golden.legal12(),
       documents: null,
       dataRead: golden.legal12().dataRead.filter((d) => d !== 'documentText'),
     };
     const result = run(snapshot, 'vendor', true);
-    expect(result.flagCount).toBe(2);
+    expect(result.flagCount).toBe(4);
+    expect(flagged(result)).toEqual(['signed-quote', 'finance-approval', 'earlier-nda', 'linked-work']);
     expect(result.privacyMode).toBe(true);
     expect(result.dataRead).not.toContain('documentText');
     const byId = Object.fromEntries(result.outcomes.map((o) => [o.checkId, o]));
@@ -84,6 +101,8 @@ describe('golden fixtures', () => {
       reason: 'Privacy mode is on, so document text was not read.',
     });
     expect(byId['party-name']?.outcome).toBe('na');
+    expect(byId['other-deal-names']?.outcome).toBe('na');
+    expect(byId['value-in-draft']?.outcome).toBe('na');
   });
 
   it('LEGAL-13 and LEGAL-14 drafts pass the document checks', () => {

@@ -14,11 +14,14 @@ export const golden = {
 
 export const fieldMap = fieldMapJson as Record<FieldPlaceholder, string>;
 
+/** The fixture site's NDA request type: LEGAL-13's. */
+export const requestTypeMap = { $ndaRequestType: '26' } as const;
+
 /** A stored definition built from a preset, with the fixture field map applied. */
 export function presetDefinition(presetId: PresetId, requestTypeId: string): DefinitionOfReady {
   const preset = getPreset(presetId);
   if (!preset) throw new Error(`Unknown preset ${presetId}`);
-  const { checks, missing } = resolvePresetFields(preset, fieldMap);
+  const { checks, missing } = resolvePresetFields(preset, fieldMap, requestTypeMap);
   if (missing.length > 0) throw new Error(`Unmapped placeholders: ${missing.join(', ')}`);
   return {
     requestTypeId,

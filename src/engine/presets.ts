@@ -1,16 +1,22 @@
 /**
  * Preset definitions of ready (FR-054): NDA, Vendor contract review, Employment contract and
  * Policy review. Field IDs are placeholders (`$contractValue`, `$counterparty`, `$reviewer`)
- * that the admin maps to the site's own fields when applying a preset.
+ * that the admin maps to the site's own fields when applying a preset. `$ndaRequestType` is
+ * filled in by the admin service from the site's request types, never by the admin.
  *
- * Only Must and Should checks appear here. Stretch checks (signatureBlock, routingHint) can be
- * added by the admin, but are left out so the golden results (SC-004) stay fixed.
+ * The vendor preset also has the six context checks that need only field mapping (FR-089).
+ * The Assets and playbook checks need more setup, and signatureBlock and routingHint are
+ * stretch checks, so the admin adds those by hand.
  */
 import type { ValidationDetail } from '../errors';
 import type { CheckConfig, DefinitionOfReady, PresetId } from './types';
 
 export const FIELD_PLACEHOLDERS = ['$contractValue', '$counterparty', '$reviewer'] as const;
 export type FieldPlaceholder = (typeof FIELD_PLACEHOLDERS)[number];
+
+/** Request types a preset refers to. A check whose request type is not found is left out. */
+export const REQUEST_TYPE_PLACEHOLDERS = ['$ndaRequestType'] as const;
+export type RequestTypePlaceholder = (typeof REQUEST_TYPE_PLACEHOLDERS)[number];
 
 export interface Preset {
   id: PresetId;
@@ -68,6 +74,66 @@ const partyName: CheckConfig = {
   enabled: true,
   params: { fieldId: '$counterparty' },
 };
+
+/** Context checks for the vendor preset (FR-089), in the order the panel lists them. */
+const vendorContext: CheckConfig[] = [
+  {
+    id: 'other-deal-names',
+    type: 'otherDealNames',
+    title: "No other deal's names in the draft",
+    owedBy: 'Preparer',
+    fixHint:
+      "Replace the other party's name with this counterparty, and check the rest of the draft was updated too.",
+    enabled: true,
+    params: { counterpartyFieldId: '$counterparty' },
+  },
+  {
+    id: 'value-in-draft',
+    type: 'fieldInDraft',
+    title: 'Contract value matches the draft',
+    owedBy: 'Preparer',
+    fixHint: 'Make the value on the request and the value in the draft match.',
+    enabled: true,
+    params: { fieldId: '$contractValue', fieldName: 'Contract value', match: 'amount' },
+  },
+  {
+    id: 'earlier-nda',
+    type: 'priorRequest',
+    title: 'Earlier NDA request resolved',
+    owedBy: 'Requester',
+    fixHint:
+      'Raise the earlier request first, or link the existing one and ask legal to override this flag.',
+    enabled: true,
+    params: { counterpartyFieldId: '$counterparty', requestTypeId: '$ndaRequestType', requestTypeName: 'NDA' },
+  },
+  {
+    id: 'linked-work',
+    type: 'linkedWorkActive',
+    title: 'Linked work still going ahead',
+    owedBy: 'Requester',
+    fixHint:
+      'Confirm the request is still needed, then remove the link or ask legal to override this flag.',
+    enabled: true,
+    params: {},
+  },
+  {
+    id: 'approver-authority',
+    type: 'approverAuthority',
+    title: 'Approval not recorded by the requester',
+    owedBy: 'Approver',
+    fixHint: 'Ask an approver who did not raise the request to record the approval.',
+    enabled: true,
+    params: { source: 'jsm' },
+  },
+  {
+    id: 'counterparty-history',
+    type: 'counterpartyHistory',
+    title: 'Earlier requests with this counterparty',
+    fixHint: '',
+    enabled: true,
+    params: { counterpartyFieldId: '$counterparty' },
+  },
+];
 
 export const PRESETS: readonly Preset[] = [
   {
@@ -132,6 +198,7 @@ export const PRESETS: readonly Preset[] = [
       deadline,
       placeholders,
       partyName,
+      ...vendorContext,
     ],
   },
   {
@@ -204,6 +271,7 @@ export function getPreset(id: PresetId): Preset | undefined {
 export function resolvePresetFields(
   preset: Preset,
   fieldMap: Partial<Record<FieldPlaceholder, string>>,
+  requestTypes: Partial<Record<RequestTypePlaceholder, string>> = {},
 ): { checks: CheckConfig[]; missing: FieldPlaceholder[] } {
   const missing = new Set<FieldPlaceholder>();
   const resolve = (value: string): string | undefined => {
@@ -213,9 +281,15 @@ export function resolvePresetFields(
     return mapped || undefined;
   };
 
-  const checks = preset.checks.map((check): CheckConfig => {
+  const checks = preset.checks.flatMap((check): CheckConfig[] => {
     const params: Record<string, unknown> = { ...check.params };
-    for (const key of ['fieldId', 'valueFieldId', 'reviewerFieldId'] as const) {
+    const typeRef = params.requestTypeId;
+    if (typeof typeRef === 'string' && (REQUEST_TYPE_PLACEHOLDERS as readonly string[]).includes(typeRef)) {
+      const id = requestTypes[typeRef as RequestTypePlaceholder];
+      if (!id) return [];
+      params.requestTypeId = id;
+    }
+    for (const key of ['fieldId', 'valueFieldId', 'reviewerFieldId', 'counterpartyFieldId'] as const) {
       const value = params[key];
       if (typeof value !== 'string') continue;
       if (key === 'reviewerFieldId' && value === '$reviewer' && !fieldMap.$reviewer) {
@@ -224,7 +298,7 @@ export function resolvePresetFields(
       }
       params[key] = resolve(value) ?? value;
     }
-    return { ...check, params } as CheckConfig;
+    return [{ ...check, params } as CheckConfig];
   });
 
   return { checks, missing: [...missing] };
@@ -236,6 +310,8 @@ export interface ApplyPresetArgs {
   /** Display name; defaults to the request type name in the admin service. */
   name: string;
   fieldMap: Partial<Record<string, string>>;
+  /** Request type IDs for `$ndaRequestType` and the like, found by the admin service. */
+  requestTypes?: Partial<Record<RequestTypePlaceholder, string>>;
   at: string;
   by: string;
 }
@@ -258,7 +334,7 @@ export function applyPreset(args: ApplyPresetArgs): {
     const value = args.fieldMap[placeholder];
     if (typeof value === 'string' && value.trim() !== '') fieldMap[placeholder] = value.trim();
   }
-  const { checks, missing } = resolvePresetFields(preset, fieldMap);
+  const { checks, missing } = resolvePresetFields(preset, fieldMap, args.requestTypes);
   const details = missing.map((placeholder) => ({
     field: `fieldMap.${placeholder}`,
     message: `Map ${placeholder} to one of your fields.`,

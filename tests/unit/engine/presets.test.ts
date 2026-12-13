@@ -2,14 +2,15 @@ import { describe, expect, it } from 'vitest';
 import {
   FIELD_PLACEHOLDERS,
   PRESETS,
+  REQUEST_TYPE_PLACEHOLDERS,
   applyPreset,
   getPreset,
   resolvePresetFields,
 } from '../../../src/engine/presets';
 import { validateDefinition } from '../../../src/engine/validate';
 import { evaluate } from '../../../src/engine/evaluate';
-import { CHECK_TYPES, DEFAULT_PLACEHOLDER_PATTERNS, OWED_BY } from '../../../src/engine/types';
-import { fieldMap, golden, presetDefinition } from './fixtures';
+import { CHECK_TYPES, DEFAULT_PLACEHOLDER_PATTERNS, OWED_BY, isInfoType } from '../../../src/engine/types';
+import { fieldMap, golden, presetDefinition, requestTypeMap } from './fixtures';
 
 describe('presets', () => {
   it('has the four presets from FR-054', () => {
@@ -23,10 +24,12 @@ describe('presets', () => {
         expect(CHECK_TYPES).toContain(check.type);
         expect(check.title.trim()).not.toBe('');
         expect(check.title.length).toBeLessThanOrEqual(80);
+        expect(check.enabled).toBe(true);
+        // Information-only checks have no owner or fix hint (FR-020).
+        if (isInfoType(check.type)) continue;
         expect(OWED_BY).toContain(check.owedBy);
         expect(check.fixHint.trim()).not.toBe('');
         expect(check.fixHint.length).toBeLessThanOrEqual(160);
-        expect(check.enabled).toBe(true);
       }
     });
 
@@ -38,7 +41,9 @@ describe('presets', () => {
     it('only uses the known field placeholders', () => {
       const text = JSON.stringify(preset.checks);
       const used = text.match(/\$[A-Za-z]+/g) ?? [];
-      for (const placeholder of used) expect(FIELD_PLACEHOLDERS).toContain(placeholder);
+      for (const placeholder of used) {
+        expect([...FIELD_PLACEHOLDERS, ...REQUEST_TYPE_PLACEHOLDERS]).toContain(placeholder);
+      }
     });
   });
 
@@ -56,6 +61,33 @@ describe('presets', () => {
       owedBy: 'Approver',
       params: { condition: 'valueAbove', threshold: 50000, valueFieldId: '$contractValue' },
     });
+  });
+
+  it('vendor has the six context checks that need only field mapping (FR-089)', () => {
+    const checks = getPreset('vendor')!.checks;
+    const context = checks.filter((c) =>
+      ['otherDealNames', 'fieldInDraft', 'priorRequest', 'counterpartyHistory', 'linkedWorkActive', 'approverAuthority'].includes(c.type),
+    );
+    expect(context.map((c) => [c.id, c.type, c.title])).toEqual([
+      ['other-deal-names', 'otherDealNames', "No other deal's names in the draft"],
+      ['value-in-draft', 'fieldInDraft', 'Contract value matches the draft'],
+      ['earlier-nda', 'priorRequest', 'Earlier NDA request resolved'],
+      ['linked-work', 'linkedWorkActive', 'Linked work still going ahead'],
+      ['approver-authority', 'approverAuthority', 'Approval not recorded by the requester'],
+      ['counterparty-history', 'counterpartyHistory', 'Earlier requests with this counterparty'],
+    ]);
+    expect(context.find((c) => c.type === 'fieldInDraft')?.params).toEqual({
+      fieldId: '$contractValue',
+      fieldName: 'Contract value',
+      match: 'amount',
+    });
+    expect(context.find((c) => c.type === 'priorRequest')?.params).toEqual({
+      counterpartyFieldId: '$counterparty',
+      requestTypeId: '$ndaRequestType',
+      requestTypeName: 'NDA',
+    });
+    // Same approval source as the finance approval check, so no extra field is needed.
+    expect(context.find((c) => c.type === 'approverAuthority')?.params).toEqual({ source: 'jsm' });
   });
 
   it('employment has the check IDs the golden results refer to', () => {
@@ -77,6 +109,21 @@ describe('resolvePresetFields', () => {
   it('reports unmapped required placeholders', () => {
     const { missing } = resolvePresetFields(getPreset('vendor')!, { $reviewer: 'customfield_1' });
     expect(missing.sort()).toEqual(['$contractValue', '$counterparty']);
+  });
+
+  it('fills the counterparty into the context checks', () => {
+    const { checks } = resolvePresetFields(getPreset('vendor')!, fieldMap, requestTypeMap);
+    for (const id of ['other-deal-names', 'earlier-nda', 'counterparty-history']) {
+      expect(checks.find((c) => c.id === id)?.params).toMatchObject({ counterpartyFieldId: 'customfield_10101' });
+    }
+    expect(checks.find((c) => c.id === 'earlier-nda')?.params).toMatchObject({ requestTypeId: '26' });
+  });
+
+  it('leaves out the earlier-NDA check when the site has no NDA request type', () => {
+    const { checks, missing } = resolvePresetFields(getPreset('vendor')!, fieldMap, {});
+    expect(missing).toEqual([]);
+    expect(checks.map((c) => c.id)).not.toContain('earlier-nda');
+    expect(checks.map((c) => c.id)).toContain('other-deal-names');
   });
 
   it('drops an unmapped $reviewer, because the assignee also counts', () => {
@@ -105,7 +152,7 @@ describe('golden fixtures', () => {
     const definition = presetDefinition(presetId, snapshot.requestTypeId ?? '');
     for (const check of definition.checks) {
       const params = check.params as Record<string, unknown>;
-      for (const key of ['fieldId', 'valueFieldId', 'reviewerFieldId'] as const) {
+      for (const key of ['fieldId', 'valueFieldId', 'reviewerFieldId', 'counterpartyFieldId'] as const) {
         const fieldId = params[key];
         if (typeof fieldId === 'string') expect(Object.keys(snapshot.fields)).toContain(fieldId);
       }
@@ -139,7 +186,16 @@ describe('golden fixtures', () => {
     expect(s.fields.customfield_10100).toBe(120000);
     expect(s.attachments.some((a) => /quote/i.test(a.filename))).toBe(false);
     expect(s.approvals).toEqual([]);
-    expect(s.documents?.[0]?.paragraphs[13]).toContain('[VENDOR]');
+    const v3 = s.documents?.find((d) => d.filename === 'Draft_v3.docx');
+    expect(v3?.paragraphs[13]).toContain('[VENDOR]');
+    // The context story (FR-089, FR-092): Draft_v4 is the newest draft and names LEGAL-13's
+    // counterparty with a different amount; an earlier Acme NDA was declined; linked work was rejected.
+    expect(s.documents?.[0]?.filename).toBe('Draft_v4.docx');
+    expect(s.context?.otherRequests?.map((r) => [r.key, r.counterparty, r.resolution])).toEqual([
+      ['LEGAL-13', 'Globex Corporation', null],
+      ['LEGAL-9', 'Acme Ltd', 'Declined'],
+    ]);
+    expect(s.context?.linkedIssues?.[0]).toMatchObject({ key: 'PROC-7', resolution: 'Rejected' });
   });
 
   it('legal-14 is due yesterday with no assignee or reviewer', () => {
