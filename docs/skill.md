@@ -7,8 +7,12 @@ description: Check whether a legal request in Jira Service Management is ready f
 
 Scrutineer is a Forge app for Jira Service Management. Each legal team writes its own
 "definition of ready" per request type: required attachments, fields, approvals, a reviewer,
-a deadline, and checks on the attached .docx draft. Scrutineer checks a request against it and
-says what is missing and who owes it. It checks process steps only. It never gives legal opinions.
+a deadline, checks on the attached .docx draft, and checks against the rest of the site (earlier
+requests with the same counterparty, linked work, who recorded an approval, the vendor list in
+Assets, the playbook page). Scrutineer checks a request against it and says what is missing and
+who owes it. It checks process steps only. It does not review legal content or give legal advice.
+
+Whatever the tool returns goes to the AI client you connect, so that client's own terms apply to it.
 
 This file describes the two MCP tools the app exposes, for any MCP client (Claude, VS Code and
 others). Licence: same as the repository.
@@ -54,7 +58,7 @@ not saved to the ticket, and nothing is changed.
 | `flags[]` | `{ check, reason, owedBy, fix, evidence? }` in the team's order. `owedBy` is a role (Requester, Preparer, Approver, Reviewer), never a person |
 | `overridden[]` | `{ check, by, note }`: flags a reviewer accepted, with their note |
 | `passed[]`, `notApplicable[]` | Check titles that passed; checks that did not apply, with why |
-| `info[]` | Routing suggestions (for example "Send to senior counsel"). Information only, never a flag |
+| `info[]` | Information-only notes, never a flag: a routing suggestion (for example "Send to senior counsel"), earlier requests with the same counterparty and how they ended, or that the playbook page changed since the rules were saved |
 | `privacyMode` | When true, document text was not read |
 | `persisted` | Always `false` |
 | `lastSavedResultAt` | When the ticket was last checked from its panel, or null |
@@ -91,6 +95,9 @@ and `SEVERAL_MATCHES` (`candidates` lists them; ask the user which one).
 - Start with the result ("Ready", or "Needs attention" with the number of flags). Then list each
   flag as: what is missing, who owes it, how to fix it, in the order returned.
 - Do not add checks, owners or fixes the tool did not return.
+- Mention `info[]` items after the flags, and never call them flags.
+- A reason may name another request key, or say "another request in this project" instead.
+  Repeat either as it is. Do not look up, guess or describe which request it is.
 - Refuse legal opinions, risk assessments and contract drafting. Scrutineer checks process steps
   only; a lawyer should answer those.
 - Do not compare people or talk about anyone's performance.

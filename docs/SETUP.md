@@ -115,12 +115,13 @@ Things to try next:
 
 - **Readiness gate**: in a company-managed workflow, add the validator **Scrutineer readiness
   gate** to the transition that hands work to a lawyer. The transition then goes through only
-  when the latest check is Ready and nothing changed since.
+  when the latest check is Ready for review and nothing changed since.
 - **Jira Automation**: add the step **Run Scrutineer check** to any rule. Later steps can use
-  `{{fetchedScrutineerReadiness.overall}}`, `.flagCount` and `.flaggedChecks`. Jira asks you
-  to connect the app the first time.
-- **MCP**: a site admin can turn on Scrutineer's tools for external AI clients. See
-  [docs/skill.md](skill.md).
+  `{{fetchedScrutineerReadiness.overall}}`, `.flagCount`, `.flaggedChecks` and `.disclaimer`.
+  The step runs as the app, so its result never names another request. Jira asks you to
+  connect the app the first time.
+- **MCP**: a site admin can turn on Scrutineer's tools for external AI clients. Results then
+  go to the AI client each user connects. See [docs/skill.md](skill.md).
 
 ## If something looks wrong
 

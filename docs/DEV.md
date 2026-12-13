@@ -344,3 +344,35 @@ scope); the forge on PATH (14.2.0) fails on `app.rovo`, so use the fnm forge.
   - **Titles:** CLSD-6 re-run by hand at 11:49 PM so its stored result carries the T128 titles
     ("Quote attached").
   - **Not exercised live:** the gate message and the Automation output; both are covered by tests.
+
+## Claims pass (T130, 13 Dec)
+
+Checked each claim against the code, using the wording agreed in Q13.
+
+- **README:**
+  - **Privacy:** now says that Scrutineer's own code calls no outside service or AI model, and
+    that results reach Rovo and, with MCP on, the AI client a user connects.
+  - **Which runs act as whom:** panel and MCP checks run as the user; the trigger and
+    Automation run as the app; the agent runs as the app only after a browse check.
+  - **Other requests:** app runs say "another request in this project".
+  - **Storage:** reasons are capped at 400 characters, and "nothing deleted automatically yet"
+    is listed as a known limitation.
+  - **Checks:** "Twelve kinds of check" became the 20 types, grouped as request, draft, site
+    context and information only.
+  - **Permissions:** the Assets scope is added.
+  - **Determinism:** "same inputs, same result" replaces "always the same answer".
+  - **Tests:** the count is about 560.
+- **docs/skill.md:** the context checks, what `info[]` holds, how to repeat "another request in
+  this project", and that results go to the connected client.
+- **docs/SETUP.md:** "Ready for review", the Automation `.disclaimer` output, and that MCP sends
+  results to the client.
+- **prompt.md:** already covered context checks (intro) and information-only results (rule 7).
+  No change.
+- **../research** (not in git; a backup of the four files from before this pass is in the
+  session scratchpad):
+  - **Removed:** "Nobody owns the checkpoint", from modules 0, 4 and 5 and the video outline.
+  - **Retraction:** competitor-update now records that the line was withdrawn instead of
+    saying it "was true in August".
+  - **Competitor claims:** reworded as "on the product pages we read on 8 Dec 2026, we found
+    no…".
+  - **Marked as since added:** the portal panel and "ready at first check".
