@@ -15,6 +15,7 @@ import type {
   Overall,
   Override,
 } from './types';
+import { EVIDENCE_MAX, REASON_MAX } from './types';
 
 const NOT_AVAILABLE_REASON =
   'Not checked: this check is not available in this version of Scrutineer.';
@@ -100,7 +101,7 @@ function toOutcome(check: CheckConfig, result: CheckEvaluation): CheckOutcome {
   // Info outcomes (routingHint) are never flags, whatever the check returned (FR-020).
   const outcome = info && result.outcome === 'flag' ? 'pass' : result.outcome;
   const isFlag = outcome === 'flag';
-  const reason = result.reason.trim() === '' ? MISSING_REASON : result.reason;
+  const reason = limit(result.reason.trim() === '' ? MISSING_REASON : result.reason, REASON_MAX);
 
   const out: CheckOutcome = {
     checkId: check.id,
@@ -112,11 +113,25 @@ function toOutcome(check: CheckConfig, result: CheckEvaluation): CheckOutcome {
     fixHint: isFlag ? check.fixHint : null,
     info,
   };
-  if (result.evidence !== undefined) out.evidence = result.evidence;
+  if (result.evidence !== undefined) out.evidence = limit(result.evidence, EVIDENCE_MAX);
   if (result.refs && result.refs.length > 0) {
     // A result that names other requests always carries a version without them (FR-083).
     out.refs = result.refs.map((ref) => ({ ...ref }));
-    out.redacted = result.redacted ? { ...result.redacted } : { reason: REDACTED_FALLBACK };
+    const redacted = result.redacted ?? { reason: REDACTED_FALLBACK };
+    out.redacted = { reason: limit(redacted.reason, REASON_MAX) };
+    if (redacted.evidence !== undefined) out.redacted.evidence = limit(redacted.evidence, EVIDENCE_MAX);
   }
   return out;
+}
+
+/**
+ * The one place lengths are enforced for every check type (FR-084): text over `max` is cut at
+ * the last space that fits, or mid-word if there is none, and ends with "…".
+ */
+function limit(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const room = text.slice(0, max - 1);
+  const space = room.lastIndexOf(' ');
+  const cut = space > max / 2 ? room.slice(0, space) : room;
+  return `${cut.replace(/[\s,;:.]+$/, '')}…`;
 }

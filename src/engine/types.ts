@@ -386,6 +386,8 @@ export interface RedactedText {
 }
 
 export const EVIDENCE_MAX = 200;
+/** Longest reason any outcome may have (FR-084). */
+export const REASON_MAX = 400;
 
 export interface ReadinessResult {
   issueId: string;

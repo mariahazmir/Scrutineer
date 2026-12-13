@@ -72,6 +72,9 @@ Guarantees on top of the ones above:
   information-only types, which give N/A.
 - Names of 4 characters or fewer, and names that contain or are contained in this request's own
   counterparty, are never reported by `otherDealNames`.
+- `evaluate` enforces lengths for every check type in one place (FR-084): reasons at most
+  `REASON_MAX` (400) characters and evidence at most `EVIDENCE_MAX` (200), including the version
+  without details. Longer text is cut at the last space that fits and ends with "…".
 - A check whose reason or evidence names another request (FR-082, FR-083) returns `refs` (each
   named key, with the counterparty or summary it quotes) and `redacted` (the reason and evidence
   with no key, counterparty or summary, saying "another request in this project"). `evaluate`

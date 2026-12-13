@@ -99,10 +99,10 @@ The service layer builds this from Jira, JSM and Confluence, then passes it to t
 | `type` | `CheckType` | |
 | `title` | string | Copied from config at run time |
 | `outcome` | `Outcome` | |
-| `reason` | string | Always present, plain language (FR-004) |
+| `reason` | string | Always present, plain language (FR-004). At most 400 characters (`REASON_MAX`, FR-084) |
 | `owedBy` | `OwedBy` \| null | Required when `outcome ∈ {flag, overridden}` |
 | `fixHint` | string \| null | Required when `outcome = flag` |
-| `evidence` | string? | Short snippet, e.g. `"[VENDOR]" in Draft_v3.docx ¶14`. ≤ 200 chars (room for up to 5 matches plus "+n more"; truncate the last match with "…" if needed). Never full text |
+| `evidence` | string? | At most 200 characters (`EVIDENCE_MAX`, FR-084). Short snippet, e.g. `"[VENDOR]" in Draft_v3.docx ¶14`. ≤ 200 chars (room for up to 5 matches plus "+n more"; truncate the last match with "…" if needed). Never full text |
 | `override` | `{ by, at, note }`? | Present when `outcome = overridden` |
 | `info` | boolean | true for `routingHint` (never counted as a flag, FR-020) |
 | `refs` | {key, detail?}[]? | Other requests the reason or evidence names: key, plus the counterparty or summary quoted (FR-083). Set only by otherDealNames, priorRequest, counterpartyHistory and linkedWorkActive |

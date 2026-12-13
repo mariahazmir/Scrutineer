@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { evaluate } from '../../../src/engine/evaluate';
-import type { CheckRegistry } from '../../../src/engine/types';
+import { EVIDENCE_MAX, REASON_MAX, type CheckRegistry } from '../../../src/engine/types';
 import { fieldCheck, makeDefinition, makeInput, makeSnapshot } from './builders';
 
 /**
@@ -235,5 +235,44 @@ describe('evaluate: other requests named (FR-083)', () => {
     const [outcome] = evaluate(makeInput({ definition: makeDefinition([fieldCheck('a')]) }), careless).outcomes;
     expect(outcome?.redacted?.reason).toBe('This result refers to another request in this project.');
     expect(outcome?.redacted?.evidence).toBeUndefined();
+  });
+});
+
+describe('evaluate: length limits in one place (FR-084)', () => {
+  const long = (n: number) => Array.from({ length: n }, (_, i) => `word${i}`).join(' ');
+  const wordy: CheckRegistry = {
+    requiredField: () => ({
+      outcome: 'flag',
+      reason: long(200),
+      evidence: long(100),
+      refs: [{ key: 'CLSD-7' }],
+      redacted: { reason: long(200), evidence: long(100) },
+    }),
+  };
+  const [outcome] = evaluate(makeInput({ definition: makeDefinition([fieldCheck('a')]) }), wordy).outcomes;
+
+  it('cuts reasons to REASON_MAX and evidence to EVIDENCE_MAX, at a word, with an ellipsis', () => {
+    expect(outcome!.reason.length).toBeLessThanOrEqual(REASON_MAX);
+    expect(outcome!.evidence!.length).toBeLessThanOrEqual(EVIDENCE_MAX);
+    expect(outcome!.reason.endsWith('…')).toBe(true);
+    expect(outcome!.reason).toMatch(/word\d+…$/);
+    expect(long(200).startsWith(outcome!.reason.slice(0, -1))).toBe(true);
+  });
+
+  it('cuts the version without details the same way', () => {
+    expect(outcome!.redacted!.reason.length).toBeLessThanOrEqual(REASON_MAX);
+    expect(outcome!.redacted!.evidence!.length).toBeLessThanOrEqual(EVIDENCE_MAX);
+  });
+
+  it('leaves text within the limits untouched', () => {
+    const [plain] = evaluate(makeInput({ definition: makeDefinition([fieldCheck('a')]) }), stub).outcomes;
+    expect(plain!.reason).toBe('a is empty.');
+  });
+
+  it('cuts a word with no spaces at the limit', () => {
+    const blob: CheckRegistry = { requiredField: () => ({ outcome: 'flag', reason: 'x'.repeat(1000), evidence: 'y'.repeat(500) }) };
+    const [o] = evaluate(makeInput({ definition: makeDefinition([fieldCheck('a')]) }), blob).outcomes;
+    expect(o!.reason).toBe(`${'x'.repeat(REASON_MAX - 1)}…`);
+    expect(o!.evidence).toBe(`${'y'.repeat(EVIDENCE_MAX - 1)}…`);
   });
 });
