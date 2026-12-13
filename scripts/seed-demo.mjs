@@ -1,10 +1,28 @@
-// Demo data seeder (T095). Creates the three demo requests from quickstart.md section 3 in a
-// Jira Service Management project through the REST API, with their fields and draft documents.
+// Demo data seeder (T095, T132). Creates the three demo requests from quickstart.md section 3 in a
+// Jira Service Management project through the REST API, with their fields and draft documents,
+// and the data the context checks read (FR-092).
 //
-//   LEGAL-12  vendor contract   Needs attention: no signed quote, no finance approval, [VENDOR] left
-//                               in the draft, Schedule 1 and 2 referred to but not attached
+//   LEGAL-12  vendor contract   Needs attention (7): no signed quote, no finance approval, [VENDOR]
+//                               left in Draft_v3; Draft_v4 names Globex Corporation (LEGAL-13's
+//                               counterparty) and says 150,000; the earlier Acme NDA was declined;
+//                               the linked onboarding request was closed as Rejected or Declined
 //   LEGAL-13  NDA               Ready
 //   LEGAL-14  employment        Needs attention: due date passed, no reviewer
+//
+// The context story (FR-092):
+//   - An earlier NDA request for Acme Ltd, closed as Declined (the workflow is walked to a done
+//     status that asks for a resolution). Moving it through the status that starts Scrutineer's
+//     automatic check may add an internal comment to it.
+//   - "Onboard Acme Ltd as a supplier", linked to LEGAL-12 and closed as Rejected (or Declined,
+//     or Won't Do, whichever the site has).
+//   - If LEGAL-12 has a pending JSM finance approval that you can answer, you approve it: an
+//     approval recorded by the requester. The finance check then passes and "Approval not
+//     recorded by the requester" flags, so the count stays 7. Most legal projects have no
+//     approval step; then nothing is approved and that check is N/A.
+//   - With --space KEY: a "Contract review playbook" page in that Confluence space.
+//   - Only when the site has Assets: a Vendor object type (an existing one is reused, else a new
+//     "Vendors" schema) with Name, Status and Review expires, and three vendors: Acme Ltd
+//     (review expired), Globex Corporation and Initech (Suspended).
 //
 // Usage (PowerShell; the token is an Atlassian API token of a user who can create requests):
 //   $env:JIRA_SITE = 'your-site.atlassian.net'
@@ -16,9 +34,12 @@
 // Options (defaults match a "Legal service management" project as set up in docs/SETUP.md):
 //   --vendor-type, --nda-type, --employment-type   request type names
 //   --counterparty-field, --value-field, --reviewer-field   field names
+//   --space KEY        Confluence space for the playbook page (left out without it)
+//   --no-assets        skip Assets even when the site has it
 //
-// Safe to run twice: a request with the same summary is reused, its fields are set again and a
-// draft that is already attached is not attached again. Nothing is ever deleted. Needs Node 22+.
+// Safe to run twice: a request with the same summary is reused, its fields are set again, a
+// draft that is already attached is not attached again, a closed request is left as it is, and
+// links, pages and Assets objects that exist are reused. Nothing is ever deleted. Needs Node 22+.
 /* global Buffer, fetch, FormData, Blob -- Node 22+ globals */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -35,6 +56,7 @@ const defaults = {
   'counterparty-field': 'Party Name',
   'value-field': 'Contract value',
   'reviewer-field': 'Legal reviewer',
+  space: '',
 };
 
 function parseArgs(argv) {
@@ -42,6 +64,7 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--apply') opts.apply = true;
+    else if (arg === '--no-assets') opts.noAssets = true;
     else if (arg === '--help' || arg === '-h') opts.help = true;
     else if (arg.startsWith('--') && arg.slice(2) in defaults && i + 1 < argv.length) {
       opts[arg.slice(2)] = argv[++i];
@@ -58,8 +81,12 @@ function dateFromToday(days) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-function client(site, email, token) {
-  const base = `https://${site.replace(/^https?:\/\//, '').replace(/\/+$/, '')}`;
+function client(
+  site,
+  email,
+  token,
+  base = `https://${site.replace(/^https?:\/\//, '').replace(/\/+$/, '')}`,
+) {
   const auth = `Basic ${Buffer.from(`${email}:${token}`).toString('base64')}`;
   return async function call(path, { method = 'GET', body, form } = {}) {
     const headers = { Authorization: auth, Accept: 'application/json' };
@@ -141,7 +168,8 @@ function demoRequests(opts, ids, me) {
         duedate: dateFromToday(5),
         assignee: { accountId: me },
       },
-      file: 'Draft_v3.docx',
+      // In this order, so Draft_v4 is the newest draft.
+      files: ['Draft_v3.docx', 'Draft_v4.docx'],
     },
     {
       ref: 'LEGAL-13',
@@ -154,7 +182,7 @@ function demoRequests(opts, ids, me) {
         assignee: { accountId: me },
         ...(ids.reviewer ? { [ids.reviewer]: { accountId: me } } : {}),
       },
-      file: 'Mutual_NDA_Globex.docx',
+      files: ['Mutual_NDA_Globex.docx'],
     },
     {
       ref: 'LEGAL-14',
@@ -167,9 +195,109 @@ function demoRequests(opts, ids, me) {
         assignee: null,
         ...(ids.reviewer ? { [ids.reviewer]: null } : {}),
       },
-      file: 'Employment_contract_Jordan_Lee.docx',
+      files: ['Employment_contract_Jordan_Lee.docx'],
     },
   ];
+}
+
+/** The context story's extra requests (FR-092). `closeAs`: resolutions to try, in order. */
+function storyRequests(opts, ids, me) {
+  return [
+    {
+      ref: 'Earlier NDA',
+      requestType: opts['nda-type'],
+      summary: 'NDA with Acme Ltd (earlier request)',
+      description:
+        'Earlier NDA request for Acme Ltd. Declined: superseded by the master services agreement.',
+      fields: {
+        [ids.counterparty]: 'Acme Ltd',
+        duedate: dateFromToday(10),
+        assignee: { accountId: me },
+        ...(ids.reviewer ? { [ids.reviewer]: { accountId: me } } : {}),
+      },
+      files: [],
+      closeAs: ['Declined', "Won't Do"],
+    },
+    {
+      ref: 'Linked work',
+      requestType: opts['vendor-type'],
+      summary: 'Onboard Acme Ltd as a supplier',
+      description: 'Supplier onboarding for Acme Ltd. Rejected by procurement.',
+      fields: { assignee: { accountId: me } },
+      files: [],
+      closeAs: ['Rejected', 'Declined', "Won't Do"],
+      linkTo: 'LEGAL-12',
+    },
+  ];
+}
+
+/**
+ * Walk the workflow to a done status that asks for a resolution, and set the first of `wanted`
+ * the site has. At most five steps; statuses already visited are not entered again.
+ */
+async function closeAs(call, key, wanted, say) {
+  const seen = new Set();
+  for (let step = 0; step < 5; step++) {
+    const issue = await call(`/rest/api/3/issue/${key}?fields=status,resolution`);
+    if (issue.fields.status.statusCategory.key === 'done') {
+      return issue.fields.resolution?.name ?? null;
+    }
+    seen.add(issue.fields.status.id);
+    const { transitions } = await call(
+      `/rest/api/3/issue/${key}/transitions?expand=transitions.fields`,
+    );
+    const toDone = transitions.filter((t) => t.to.statusCategory.key === 'done');
+    const closing = [...toDone].sort((a, b) => score(b) - score(a))[0];
+    if (closing) {
+      const allowed = closing.fields?.resolution?.allowedValues ?? [];
+      const pick = wanted
+        .map((w) => allowed.find((v) => v.name.toLowerCase() === w.toLowerCase()))
+        .find(Boolean);
+      try {
+        await call(`/rest/api/3/issue/${key}/transitions`, {
+          method: 'POST',
+          body: {
+            transition: { id: closing.id },
+            ...(pick ? { fields: { resolution: { id: pick.id } } } : {}),
+          },
+        });
+      } catch (e) {
+        say(`${key}: the workflow refused "${closing.name}": ${e.message}`);
+        return null;
+      }
+      continue;
+    }
+    const next = transitions
+      .filter((t) => !seen.has(t.to.id) && t.to.statusCategory.key !== 'done')
+      .sort((a, b) => forward(b) - forward(a))[0];
+    if (!next) break;
+    say(`${key}: moving to ${next.to.name} on the way to closing it.`);
+    try {
+      await call(`/rest/api/3/issue/${key}/transitions`, {
+        method: 'POST',
+        body: { transition: { id: next.id } },
+      });
+    } catch (e) {
+      // Usually Scrutineer's own readiness gate on this transition (FR-066): stop here and say so.
+      const gate = /Scrutineer/.test(e.message);
+      say(
+        gate
+          ? `${key}: Scrutineer's readiness gate refused "${next.name}". Open ${key}, run the check in ` +
+              `the Scrutineer panel (override any flag with a note such as "Demo data"), then run the ` +
+              `seeder again with --apply: it carries on from there.`
+          : `${key}: the workflow refused "${next.name}": ${e.message}`,
+      );
+      return null;
+    }
+  }
+  return null;
+
+  function score(t) {
+    return /cancel|declin|reject|won.?t/i.test(`${t.name} ${t.to.name}`) ? 1 : 0;
+  }
+  function forward(t) {
+    return /review|progress|start/i.test(`${t.name} ${t.to.name}`) ? 1 : 0;
+  }
 }
 
 async function findExisting(call, projectKey, summary) {
@@ -178,6 +306,201 @@ async function findExisting(call, projectKey, summary) {
     `/rest/api/3/search/jql?jql=${encodeURIComponent(jql)}&fields=summary,attachment&maxResults=20`,
   );
   return res.issues.find((i) => i.fields.summary === summary);
+}
+
+/** "Relates" link from `from` to `to`, unless the two are linked already. */
+async function ensureLink(call, from, to, apply, say) {
+  const issue = await call(`/rest/api/3/issue/${to}?fields=issuelinks`);
+  const linked = issue.fields.issuelinks.some(
+    (l) => (l.inwardIssue ?? l.outwardIssue)?.key === from,
+  );
+  if (linked) return say(`${to} is already linked to ${from}.`);
+  if (!apply) return say(`Would link ${from} to ${to} (relates to).`);
+  await call('/rest/api/3/issueLink', {
+    method: 'POST',
+    body: { type: { name: 'Relates' }, inwardIssue: { key: from }, outwardIssue: { key: to } },
+  });
+  say(`Linked ${from} to ${to}.`);
+}
+
+/** Approve a pending finance approval on `key` as you, the requester, when you are an approver. */
+async function approveAsRequester(call, key, me, apply, say) {
+  const { values } = await call(`/rest/servicedeskapi/request/${key}/approval`);
+  const finance = values.find((a) => /finance/i.test(a.name));
+  if (!finance) {
+    return say(
+      `${key} has no finance approval step, so nothing is approved ("Approval not recorded by the requester" is N/A).`,
+    );
+  }
+  if (finance.finalDecision !== 'pending')
+    return say(`${key}: the finance approval is already ${finance.finalDecision}.`);
+  if (!finance.canAnswerApproval || !finance.approvers.some((a) => a.approver.accountId === me)) {
+    return say(`${key}: you are not an approver of "${finance.name}", so it is left pending.`);
+  }
+  if (!apply) return say(`${key}: would approve "${finance.name}" as you, the requester.`);
+  await call(`/rest/servicedeskapi/request/${key}/approval/${finance.id}`, {
+    method: 'POST',
+    body: { decision: 'approve' },
+  });
+  say(`${key}: approved "${finance.name}" as you, the requester.`);
+}
+
+const PLAYBOOK_TITLE = 'Contract review playbook';
+const PLAYBOOK_BODY = [
+  '<p>How the legal team reviews vendor contracts. Scrutineer compares this page with the date the definition of ready was last saved.</p>',
+  '<h2>Before review</h2>',
+  '<ul><li>The signed quote is attached.</li><li>Finance has approved contracts over 50,000.</li><li>An NDA with the vendor is in place.</li><li>The vendor is approved in Assets.</li></ul>',
+  '<h2>During review</h2>',
+  '<p>Check the counterparty name, the contract value and the governing law against the request.</p>',
+].join('');
+
+/** The playbook page in the given Confluence space, created if missing. Prints its URL. */
+async function ensurePlaybook(call, space, apply, say) {
+  const found = await call(
+    `/wiki/rest/api/content?spaceKey=${encodeURIComponent(space)}&title=${encodeURIComponent(PLAYBOOK_TITLE)}&type=page`,
+  );
+  let page = found.results[0];
+  if (!page && !apply)
+    return say(`Would create the page "${PLAYBOOK_TITLE}" in Confluence space ${space}.`);
+  if (!page) {
+    page = await call('/wiki/rest/api/content', {
+      method: 'POST',
+      body: {
+        type: 'page',
+        title: PLAYBOOK_TITLE,
+        space: { key: space },
+        body: { storage: { value: PLAYBOOK_BODY, representation: 'storage' } },
+      },
+    });
+    say(`Created "${PLAYBOOK_TITLE}" in ${space}.`);
+  } else {
+    say(`Reusing "${PLAYBOOK_TITLE}" in ${space}.`);
+  }
+  say(
+    `Playbook page URL for the "Playbook unchanged" check: ${page._links.base ?? ''}${page._links.webui}`,
+  );
+}
+
+const VENDORS = () => [
+  { name: 'Acme Ltd', status: 'Approved', reviewExpires: dateFromToday(-30) },
+  { name: 'Globex Corporation', status: 'Approved', reviewExpires: dateFromToday(270) },
+  { name: 'Initech', status: 'Suspended', reviewExpires: dateFromToday(45) },
+];
+
+/**
+ * Only when the site has Assets (Q23): a Vendor object type with Name, Status and Review expires,
+ * and three vendors. An existing type named Vendor is reused; otherwise a "Vendors" schema is made.
+ */
+async function ensureVendors(email, token, call, apply, say) {
+  const workspaces = await call('/rest/servicedeskapi/assets/workspace').catch(() => ({
+    values: [],
+  }));
+  const workspaceId = workspaces.values?.[0]?.workspaceId;
+  if (!workspaceId)
+    return say(
+      'This site has no Assets, so no vendor records are made. The Assets check is optional.',
+    );
+  const assets = client(
+    '',
+    email,
+    token,
+    `https://api.atlassian.com/jsm/assets/workspace/${workspaceId}/v1`,
+  );
+
+  const { values: schemas } = await assets('/objectschema/list');
+  let type;
+  for (const schema of schemas) {
+    const types = await assets(`/objectschema/${schema.id}/objecttypes/flat`);
+    type = types.find((t) => t.name.toLowerCase() === 'vendor');
+    if (type) {
+      say(`Assets: reusing the Vendor object type in "${schema.name}".`);
+      break;
+    }
+  }
+  if (!type && !apply) {
+    return say(
+      'Assets: would create a "Vendors" schema (key VEN) with a Vendor type and three vendors.',
+    );
+  }
+  if (!type) {
+    let schema = schemas.find((s) => s.objectSchemaKey === 'VEN');
+    schema ??= await assets('/objectschema/create', {
+      method: 'POST',
+      body: {
+        name: 'Vendors',
+        objectSchemaKey: 'VEN',
+        description: 'Approved vendors (Scrutineer demo).',
+      },
+    });
+    const icons = await assets('/icon/global');
+    const icon = icons.find((i) => /agreement|contract|company|building/i.test(i.name)) ?? icons[0];
+    type = await assets('/objecttype/create', {
+      method: 'POST',
+      body: {
+        name: 'Vendor',
+        description: 'A supplier the company may contract with.',
+        iconId: icon.id,
+        objectSchemaId: schema.id,
+      },
+    });
+    say(`Assets: created the Vendor type in "${schema.name}".`);
+  }
+
+  // Attributes: Name comes with the type; Status (text) and Review expires (date) are added.
+  let attrs = await assets(`/objecttype/${type.id}/attributes`);
+  for (const [name, defaultTypeId] of [
+    ['Status', 0],
+    ['Review expires', 4],
+  ]) {
+    if (attrs.some((a) => a.name.toLowerCase() === name.toLowerCase())) continue;
+    if (!apply) {
+      say(`Assets: would add the attribute "${name}" to Vendor.`);
+      continue;
+    }
+    await assets(`/objecttypeattribute/${type.id}`, {
+      method: 'POST',
+      body: { name, type: 0, defaultTypeId },
+    });
+    say(`Assets: added "${name}" to Vendor.`);
+  }
+  attrs = await assets(`/objecttype/${type.id}/attributes`);
+  const attrId = (name) => attrs.find((a) => a.name.toLowerCase() === name.toLowerCase())?.id;
+
+  for (const vendor of VENDORS()) {
+    const found = await assets('/object/aql?maxResults=1', {
+      method: 'POST',
+      body: { qlQuery: `objectTypeId = ${type.id} AND Name = "${vendor.name}"` },
+    });
+    if (found.values?.length) {
+      say(`Assets: ${vendor.name} is already listed (${found.values[0].objectKey}).`);
+      continue;
+    }
+    if (!apply) {
+      say(
+        `Assets: would add ${vendor.name} (${vendor.status}, review expires ${vendor.reviewExpires}).`,
+      );
+      continue;
+    }
+    const values = [
+      ['Name', vendor.name],
+      ['Status', vendor.status],
+      ['Review expires', vendor.reviewExpires],
+    ].filter(([name]) => attrId(name));
+    const created = await assets('/object/create', {
+      method: 'POST',
+      body: {
+        objectTypeId: type.id,
+        attributes: values.map(([name, value]) => ({
+          objectTypeAttributeId: attrId(name),
+          objectAttributeValues: [{ value }],
+        })),
+      },
+    });
+    say(`Assets: added ${vendor.name} (${created.objectKey}).`);
+  }
+  say(
+    'Assets: for the "Vendor listed in Assets" check, use object type Vendor, status attribute Status (accepted: Approved) and expiry attribute Review expires.',
+  );
 }
 
 async function main() {
@@ -215,7 +538,8 @@ async function main() {
   );
 
   const results = [];
-  for (const req of demoRequests(opts, ids, me)) {
+  const keys = {};
+  const ensureRequest = async (req) => {
     const type = byName(types, req.requestType, 'request type');
     const existing = await findExisting(call, opts.project, req.summary);
     let key = existing?.key;
@@ -238,7 +562,7 @@ async function main() {
       if (!opts.apply) {
         say(`${req.ref}: would raise "${req.summary}" as ${type.name} (${type.id}).`);
         results.push({ ref: req.ref, key: '(new)', requestType: type.name });
-        continue;
+        return undefined;
       }
       const created = await call('/rest/servicedeskapi/request', {
         method: 'POST',
@@ -260,16 +584,69 @@ async function main() {
           { cause: e },
         );
       }
-      if (!attached.includes(req.file)) {
-        const bytes = readFileSync(join(root, 'tests', 'fixtures', 'docs', req.file));
+      for (const file of req.files) {
+        if (attached.includes(file)) continue;
+        const bytes = readFileSync(join(root, 'tests', 'fixtures', 'docs', file));
         const form = new FormData();
-        form.append('file', new Blob([bytes], { type: DOCX }), req.file);
+        form.append('file', new Blob([bytes], { type: DOCX }), file);
         await call(`/rest/api/3/issue/${key}/attachments`, { method: 'POST', form });
       }
     } else {
-      say(`${req.ref}: would set ${Object.keys(req.fields).join(', ')} and attach ${req.file}.`);
+      const attach = req.files.length ? ` and attach ${req.files.join(', ')}` : '';
+      say(`${req.ref}: would set ${Object.keys(req.fields).join(', ')}${attach}.`);
     }
     results.push({ ref: req.ref, key, requestType: type.name });
+    return key;
+  };
+
+  for (const req of demoRequests(opts, ids, me)) keys[req.ref] = await ensureRequest(req);
+
+  // The context story (FR-092).
+  // For the dry run, name the first wanted resolution this site actually has.
+  const siteResolutions = opts.apply
+    ? []
+    : await call('/rest/api/3/resolution')
+        .then((list) => list.map((r) => r.name.toLowerCase()))
+        .catch(() => []);
+  const likely = (wanted) =>
+    wanted.find((r) => siteResolutions.includes(r.toLowerCase())) ?? wanted[0];
+  for (const req of storyRequests(opts, ids, me)) {
+    const key = await ensureRequest(req);
+    if (!key) {
+      say(
+        `${req.ref}: would close it as ${likely(req.closeAs)}${req.linkTo ? ` and link it to ${req.linkTo}` : ''}.`,
+      );
+      continue;
+    }
+    if (!opts.apply) {
+      say(`${req.ref}: would close ${key} as ${likely(req.closeAs)} unless it is closed already.`);
+    } else {
+      const resolution = await closeAs(call, key, req.closeAs, say);
+      if (resolution && req.closeAs.some((r) => r.toLowerCase() === resolution.toLowerCase())) {
+        say(`${req.ref}: ${key} is closed as ${resolution}.`);
+      } else {
+        say(
+          `${req.ref}: ${key} is ${resolution ? `closed as ${resolution}` : 'not closed'}, not as ${req.closeAs.join(' or ')}. ` +
+            `Close it by hand with one of those resolutions, or LEGAL-12 will show fewer flags than docs/SETUP.md says.`,
+        );
+      }
+    }
+    const target = req.linkTo && keys[req.linkTo];
+    if (target) await ensureLink(call, key, target, opts.apply, say);
+  }
+  if (keys['LEGAL-12']) await approveAsRequester(call, keys['LEGAL-12'], me, opts.apply, say);
+  // Optional extras: a failure is reported and the rest of the seeding stands.
+  if (opts.space) {
+    await ensurePlaybook(call, opts.space, opts.apply, say).catch((e) =>
+      say(
+        `Playbook page not made (is Scrutineer's site on Confluence, and can you add pages to ${opts.space}?): ${e.message}`,
+      ),
+    );
+  }
+  if (!opts.noAssets) {
+    await ensureVendors(JIRA_EMAIL, JIRA_API_TOKEN, call, opts.apply, say).catch((e) =>
+      say(`Assets vendors not made (an Assets admin may need to do this by hand): ${e.message}`),
+    );
   }
 
   say('');

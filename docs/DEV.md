@@ -408,3 +408,56 @@ Checked each claim against the code, using the wording agreed in Q13.
   - **Any other approval** would make it 8.
 - **Not deployed:** no live check is possible without the T132 seeder; T135 covers it.
   565 tests pass.
+
+## Seeder: the context story (T132, 14 Dec)
+
+scripts/seed-demo.mjs now also makes the FR-092 data. It is a dry run by default, and each
+step reuses what exists.
+
+- **Draft_v4.docx:** made by `node scripts/make-fixture-docx.mjs` from legal-12.json; the other
+  drafts come out byte-identical. The seeder attaches Draft_v3, then Draft_v4, so v4 is the
+  newest.
+- **Earlier NDA:** "NDA with Acme Ltd (earlier request)", raised as an NDA request.
+  - **`closeAs`** walks the workflow (at most 5 steps, preferring review/progress/start) to a
+    done transition that asks for a resolution, preferring cancel/decline/reject. It picks
+    Declined, else Won't Do.
+  - **On this site:** To Do → Start review → In Review By Legal → Cancelled, which asks for a
+    resolution. Passing through In Review By Legal starts the automatic check, so an internal
+    comment may appear on it.
+- **Linked work:** "Onboard Acme Ltd as a supplier", raised with the vendor request type, closed
+  as Rejected, else Declined, else Won't Do, and linked to LEGAL-12 with "Relates".
+  - **This site has no Rejected resolution,** so here it closes as Declined. The check flags
+    either.
+  - **Party Name:** set only if the form requires it (filler "Demo", which is too short for
+    the other-deal-names check to report).
+- **Approval:** a pending JSM approval with "finance" in its name on LEGAL-12 is approved only
+  if you are one of its approvers, so that it is recorded by the requester. The legal
+  template has no approval step (CLSD-6 has none), so usually nothing is approved and the check
+  is N/A. Either way the count stays 7.
+- **Readiness gate:** closing walks through "Start review", so where Scrutineer's gate is on
+  that transition (as on CLSD) a new request is refused until it has been checked. The seeder
+  then stops closing that request, says so, and carries on with the rest. Run the check on the
+  request in the panel (override any flag with a note such as "Demo data") and run the seeder
+  again with `--apply`; it reuses the request and closes it. First seen 14 Dec on CLSD-12.
+- **Run on CLSD, 14 Dec:** the first `--apply` stopped at the gate on CLSD-12. With the user's
+  OK the gate was taken off "Start review", the seeder run again, and the gate put back (checked
+  through the workflows API). Result: CLSD-12 "NDA with Acme Ltd (earlier request)" and CLSD-13
+  "Onboard Acme Ltd as a supplier" are Cancelled / Declined, with Scrutineer's automatic comment
+  from the handoff (1 and 6 flags). CLSD-13 relates to CLSD-6. "Contract review playbook" is page
+  6029313 in LEGAL1. Assets already had the three vendors. CLSD-6 kept its own Draft_v4.docx
+  from 9 Dec (same story: Globex Corporation, USD 150,000), because the seeder skips a file name
+  that is already attached. CLSD-6's 7 flags wait for the T131 deploy (T135).
+- **`--space KEY`:** "Contract review playbook" page; its URL is printed for the playbook check.
+- **Assets (skip with `--no-assets`):**
+  - **Workspace:** taken from `/rest/servicedeskapi/assets/workspace`. The calls go to
+    `https://api.atlassian.com/jsm/assets/workspace/{id}/v1` with the same email and token.
+  - **Object type:** reuses any object type named Vendor (this site has one in
+    a_business_portfolio). Otherwise it creates a "Vendors" schema (key VEN), the Vendor type,
+    and the Status (text) and Review expires (date) attributes.
+  - **Vendors:** Acme Ltd (Approved, review expired 30 days ago), Globex Corporation and
+    Initech (Suspended).
+  - **Failures:** a Confluence or Assets failure is reported and does not stop the seeding.
+- **Checked here:** syntax, lint and Prettier. The API shapes (transitions with fields,
+  resolutions, link types, approvals, the Assets workspace and object types) were read on this
+  site through the signed-in browser.
+- **Not yet run with a token:** the dry run and the apply run are the owner's job (T135).
