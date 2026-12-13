@@ -72,5 +72,17 @@ Guarantees on top of the ones above:
   information-only types, which give N/A.
 - Names of 4 characters or fewer, and names that contain or are contained in this request's own
   counterparty, are never reported by `otherDealNames`.
+- A check whose reason or evidence names another request (FR-082, FR-083) returns `refs` (each
+  named key, with the counterparty or summary it quotes) and `redacted` (the reason and evidence
+  with no key, counterparty or summary, saying "another request in this project"). `evaluate`
+  copies both onto the outcome, and supplies "This result refers to another request in this
+  project." if a check sets `refs` without `redacted`. The engine never learns who is calling:
+  the service decides which version to save or show. Runs made as the app keep only the version
+  without details (`withoutOtherRequests` in src/service/redact.ts, applied in `runCheck`), so
+  the stored result, its history, the internal comment and the agent's answer never carry them.
+  The panel resolvers (`getPanelState`, `getHistory`, `runPanelCheck`) pass stored results through
+  `forViewer`: one bulk fetch as the viewer for every named key, and an outcome naming any key the
+  viewer cannot see shows its version without details. If the lookup fails, all such outcomes do.
+  `refs` and `redacted` are never sent to the browser.
 - Amounts match when they are equal to within 0.005 after reading separators, currency signs and
   k/m suffixes. Four-digit years and numbers below 100 without a currency sign are not amounts.

@@ -7,6 +7,7 @@ import type { HistoryResponse, PanelState, RunCheckResponse } from '../contracts
 import { AppError } from '../errors';
 import { AGENT_PERMISSION, removeOverride, setOverride } from '../service/overrides';
 import { defaultPorts, type Ports } from '../service/ports';
+import { forViewer } from '../service/redact';
 import { runCheck } from '../service/runCheck';
 import { withEnvelope } from './envelope';
 
@@ -31,10 +32,11 @@ export async function getPanelState(
   const { issueId } = issueFrom(context);
   const settings = await ports.store.getSettings();
   // Reading the request as the user also confirms they can see the issue.
-  const [{ requestTypeId }, result] = await Promise.all([
+  const [{ requestTypeId }, stored] = await Promise.all([
     ports.getRequest(issueId, 'user'),
     ports.store.getResult(issueId),
   ]);
+  const [result] = stored ? await forViewer([stored], (keys) => ports.visibleIssueKeys(keys, 'user')) : [];
   const definition = requestTypeId
     ? ((await ports.store.getDefinition(requestTypeId)) ?? null)
     : null;
@@ -74,7 +76,8 @@ export async function runPanelCheck(
     },
     ports,
   );
-  return { result };
+  const [shown] = await forViewer([result], (keys) => ports.visibleIssueKeys(keys, 'user'));
+  return { result: shown ?? result };
 }
 
 export interface SetOverridePayload {
@@ -130,7 +133,8 @@ export async function getHistory(
   const { issueId } = issueFrom(context);
   // Confirm the user can see the issue before returning anything about it.
   await ports.getRequest(issueId, 'user');
-  return { history: await ports.store.getHistory(issueId) };
+  const history = await ports.store.getHistory(issueId);
+  return { history: await forViewer(history, (keys) => ports.visibleIssueKeys(keys, 'user')) };
 }
 
 const resolver = new Resolver();

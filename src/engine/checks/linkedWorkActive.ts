@@ -21,9 +21,16 @@ export const linkedWorkActive: CheckFn<'linkedWorkActive'> = (config, { snapshot
     };
   }
   const described = closed.map((l) => `${l.key} ("${l.summary}"), which this request ${l.linkType}, was closed as ${endedAs(l)}`);
+  const endings = [...new Set(closed.map((l) => endedAs(l)))];
+  const hidden =
+    closed.length === 1
+      ? `Work linked to this request was closed as ${endings[0]}.`
+      : `${closed.length} issues linked to this request were closed as ${andList(endings)}.`;
   return {
     outcome: 'flag',
     reason: `${andList(described)}. Confirm this request is still needed.`,
     evidence: closed.map((l) => `${l.key}: ${endedAs(l)}`).join('; '),
+    refs: closed.map((l) => ({ key: l.key, detail: l.summary })),
+    redacted: { reason: `${hidden} Confirm this request is still needed.`, evidence: endings.join('; ') },
   };
 };

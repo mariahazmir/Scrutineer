@@ -367,6 +367,22 @@ export interface CheckOutcome {
   override?: { by: string; at: string; note: string };
   /** true for routingHint; never counted as a flag (FR-020). */
   info: boolean;
+  /** Other requests this result names, if any (FR-083). */
+  refs?: RequestRef[];
+  /** Present with refs: the reason and evidence without other requests' details (FR-082, FR-083). */
+  redacted?: RedactedText;
+}
+
+/** Another request named in a result: its key, plus the counterparty or summary quoted. */
+export interface RequestRef {
+  key: string;
+  detail?: string;
+}
+
+/** A result's reason and evidence with every other request said as "another request in this project". */
+export interface RedactedText {
+  reason: string;
+  evidence?: string;
 }
 
 export const EVIDENCE_MAX = 200;
@@ -425,6 +441,10 @@ export interface CheckEvaluation {
   reason: string;
   evidence?: string;
   info?: boolean;
+  /** The other requests the reason or evidence names (FR-083). */
+  refs?: RequestRef[];
+  /** Reason and evidence without those requests' details; required whenever refs is set. */
+  redacted?: RedactedText;
 }
 
 export interface CheckContext {

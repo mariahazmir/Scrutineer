@@ -105,6 +105,8 @@ The service layer builds this from Jira, JSM and Confluence, then passes it to t
 | `evidence` | string? | Short snippet, e.g. `"[VENDOR]" in Draft_v3.docx ¶14`. ≤ 200 chars (room for up to 5 matches plus "+n more"; truncate the last match with "…" if needed). Never full text |
 | `override` | `{ by, at, note }`? | Present when `outcome = overridden` |
 | `info` | boolean | true for `routingHint` (never counted as a flag, FR-020) |
+| `refs` | {key, detail?}[]? | Other requests the reason or evidence names: key, plus the counterparty or summary quoted (FR-083). Set only by otherDealNames, priorRequest, counterpartyHistory and linkedWorkActive |
+| `redacted` | {reason, evidence?}? | Present whenever `refs` is: the same result with each named request said as "another request in this project" and no key, counterparty or summary. Used for runs made as the app (FR-082) and for viewers who cannot see a named request (FR-083) |
 
 ## ReadinessResult — key `result:{issueId}`
 

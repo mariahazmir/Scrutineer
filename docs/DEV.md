@@ -283,3 +283,21 @@ Needs attention (8). The context checks gave:
 
 Setup notes: the Confluence page read needs `forge install -p Confluence` once (the app's Confluence
 scope); the forge on PATH (14.2.0) fails on `app.rovo`, so use the fnm forge.
+
+## Other requests' details (T124–T126, 13 Dec, 7.3.0)
+
+- **Engine (T124):** outcomes that name other requests carry `refs` and a `redacted` version
+  ("another request in this project"). Only otherDealNames, priorRequest, counterpartyHistory and
+  linkedWorkActive set them.
+- **App runs (T125):** `runCheck` keeps only the redacted version when `as` is `'app'`, so the
+  automatic check, the Automation step and the Rovo fallback never save, post or return details.
+- **Display (T126):** the panel resolvers pass stored results through `forViewer`. That is one
+  `POST /rest/api/3/issue/bulkfetch` as the viewer, and only when an outcome has `refs`.
+  - **Why bulk fetch:** JQL `key in (…)` rejects the whole query when one key is hidden. Checked on the
+    dev site: bulk fetch with `CLSD-7, CLSD-99999, PROC-126` returned 200 with CLSD-7 and PROC-126,
+    and simply left out the missing key.
+  - **On the dev site:** CLSD-6 was re-run by hand (9:35 PM) and the page reloaded. The stored result
+    still names "Globex Corporation" (CLSD-7) and PROC-126 for the site admin, so the lookup as the
+    user works.
+  - **Still to do (SC-011):** the hidden case needs a second account that cannot see CLSD-7. It is
+    covered by tests (tests/unit/resolvers/panel.test.ts).

@@ -4,8 +4,8 @@
  * Requests resolved as cancelled, declined, duplicate, won't do or rejected do not count.
  */
 import type { CheckFn } from '../types';
-import { EMPTY_COUNTERPARTY, counterpartyOf, daysBefore, endedNotDone, outcomeOf, sameCounterparty, unreadable } from './context';
-import { andList } from './text';
+import { ANOTHER_REQUEST, EMPTY_COUNTERPARTY, counterpartyOf, daysBefore, endedNotDone, outcomeOf, sameCounterparty, unreadable } from './context';
+import { andList, plural } from './text';
 
 export const priorRequest: CheckFn<'priorRequest'> = (config, { snapshot }) => {
   const { counterpartyFieldId, requestTypeId, requestTypeName, withinDays } = config.params;
@@ -27,14 +27,23 @@ export const priorRequest: CheckFn<'priorRequest'> = (config, { snapshot }) => {
       outcome: 'pass',
       reason: `${done.key} (${requestTypeName}) for ${own.name} was resolved: ${outcomeOf(done)}.`,
       evidence: done.key,
+      refs: [{ key: done.key, detail: done.counterparty }],
+      redacted: {
+        reason: `${own.name} has a resolved ${requestTypeName} request: ${ANOTHER_REQUEST}.`,
+      },
     };
   }
   const window = since ? ` since ${since}` : '';
-  const seen = ofType.slice(0, 3).map((r) => `${r.key} is ${outcomeOf(r)}`);
+  const named = ofType.slice(0, 3);
+  const seen = named.map((r) => `${r.key} is ${outcomeOf(r)}`);
+  const none = `No resolved ${requestTypeName} request for ${own.name} was found in the project${window}.`;
+  if (named.length === 0) return { outcome: 'flag', reason: none };
   return {
     outcome: 'flag',
-    reason:
-      `No resolved ${requestTypeName} request for ${own.name} was found in the project${window}.` +
-      (seen.length > 0 ? ` ${andList(seen)}.` : ''),
+    reason: `${none} ${andList(seen)}.`,
+    refs: named.map((r) => ({ key: r.key, detail: r.counterparty })),
+    redacted: {
+      reason: `${none} ${plural(ofType.length, `other ${requestTypeName} request`)} for ${own.name} did not count.`,
+    },
   };
 };

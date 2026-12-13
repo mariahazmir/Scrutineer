@@ -11,7 +11,7 @@ vi.mock('@forge/resolver', () => ({
   },
 }));
 
-import type { DefinitionOfReady } from '../../../src/engine/types';
+import type { DefinitionOfReady, ReadinessResult } from '../../../src/engine/types';
 import {
   getHistory,
   getPanelState,
@@ -165,5 +165,105 @@ describe('setOverride / removeOverride resolvers', () => {
     await expect(
       setPanelOverride({ extension: context.extension }, { checkId: 'deadline', note: 'x' }, ports),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+  });
+});
+
+describe('other requests the viewer cannot see (FR-083, T126)', () => {
+  const named = (checkId: string, keys: string[]) => ({
+    checkId,
+    type: 'counterpartyHistory' as const,
+    title: 'History',
+    outcome: 'pass' as const,
+    reason: `Earlier: ${keys.join(', ')} with Globex.`,
+    evidence: keys.join(', '),
+    owedBy: null,
+    fixHint: null,
+    info: true,
+    refs: keys.map((key) => ({ key, detail: 'Globex' })),
+    redacted: { reason: '2 other requests with Globex in this project.' },
+  });
+  const plain = {
+    checkId: 'deadline',
+    type: 'deadline' as const,
+    title: 'Deadline',
+    outcome: 'pass' as const,
+    reason: 'Due on 2026-12-31.',
+    owedBy: null,
+    fixHint: null,
+    info: false,
+  };
+  const stored = (runAt: string, outcomes: object[]): ReadinessResult => ({
+    issueId: '10012',
+    issueKey: 'CLSD-12',
+    overall: 'ready',
+    flagCount: 0,
+    outcomes: outcomes as ReadinessResult['outcomes'],
+    runAt,
+    trigger: 'manual',
+    privacyMode: false,
+    definitionVersion: 2,
+    dataRead: ['fields'],
+    engineVersion: 'test',
+  });
+
+  async function panel(options: Parameters<typeof fakePorts>[0], outcomes: object[]) {
+    const setup = await fakePorts({ definition, ...options });
+    await setup.store.putResult(stored('2026-12-10T02:00:00.000Z', outcomes));
+    return { ...setup, state: await getPanelState(context, setup.ports) };
+  }
+
+  it('shows the version without details when a named request is hidden from the viewer', async () => {
+    const { state, ports } = await panel({ visibleKeys: ['CLSD-2'] }, [named('history', ['CLSD-2', 'CLSD-7']), plain]);
+    const [history, deadline] = state.result!.outcomes;
+    expect(history?.reason).toBe('2 other requests with Globex in this project.');
+    expect(history).not.toHaveProperty('evidence');
+    expect(deadline).toEqual(plain);
+    expect(ports.visibleIssueKeys).toHaveBeenCalledTimes(1);
+    expect(ports.visibleIssueKeys).toHaveBeenCalledWith(['CLSD-2', 'CLSD-7'], 'user');
+  });
+
+  it('shows the details when the viewer can see every named request, without sending the record', async () => {
+    const { state } = await panel({}, [named('history', ['CLSD-2'])]);
+    const [history] = state.result!.outcomes;
+    expect(history?.reason).toBe('Earlier: CLSD-2 with Globex.');
+    expect(history?.evidence).toBe('CLSD-2');
+    expect(history).not.toHaveProperty('refs');
+    expect(history).not.toHaveProperty('redacted');
+  });
+
+  it('looks nothing up when the result names no other request', async () => {
+    const { ports } = await panel({}, [plain]);
+    expect(ports.visibleIssueKeys).not.toHaveBeenCalled();
+  });
+
+  it('hides the details when the lookup fails', async () => {
+    const { state } = await panel({ visibleKeys: 'fail' }, [named('history', ['CLSD-2'])]);
+    expect(state.result!.outcomes[0]?.reason).toBe('2 other requests with Globex in this project.');
+  });
+
+  it('getHistory checks every run with one lookup', async () => {
+    const { ports, store } = await fakePorts({ definition, visibleKeys: [] });
+    await store.putHistory('10012', [
+      stored('2026-12-10T02:00:00.000Z', [named('history', ['CLSD-7'])]),
+      stored('2026-12-09T02:00:00.000Z', [named('history', ['CLSD-2', 'CLSD-7'])]),
+    ]);
+    const { history } = await getHistory(context, ports);
+    expect(history.map((r) => r.outcomes[0]?.reason)).toEqual([
+      '2 other requests with Globex in this project.',
+      '2 other requests with Globex in this project.',
+    ]);
+    expect(ports.visibleIssueKeys).toHaveBeenCalledTimes(1);
+    expect(ports.visibleIssueKeys).toHaveBeenCalledWith(['CLSD-7', 'CLSD-2'], 'user');
+  });
+});
+
+describe('a manual run sent to the panel (T126)', () => {
+  it('never carries the record of other requests to the browser', async () => {
+    const { ports } = await fakePorts({ definition });
+    const { result } = await runPanelCheck(context, ports);
+    for (const o of result.outcomes) {
+      expect(o).not.toHaveProperty('refs');
+      expect(o).not.toHaveProperty('redacted');
+    }
   });
 });

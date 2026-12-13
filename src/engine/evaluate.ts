@@ -19,6 +19,7 @@ import type {
 const NOT_AVAILABLE_REASON =
   'Not checked: this check is not available in this version of Scrutineer.';
 const MISSING_REASON = 'No reason was given for this result.';
+const REDACTED_FALLBACK = 'This result refers to another request in this project.';
 
 export function evaluate(
   input: EvaluateInput,
@@ -112,5 +113,10 @@ function toOutcome(check: CheckConfig, result: CheckEvaluation): CheckOutcome {
     info,
   };
   if (result.evidence !== undefined) out.evidence = result.evidence;
+  if (result.refs && result.refs.length > 0) {
+    // A result that names other requests always carries a version without them (FR-083).
+    out.refs = result.refs.map((ref) => ({ ...ref }));
+    out.redacted = result.redacted ? { ...result.redacted } : { reason: REDACTED_FALLBACK };
+  }
   return out;
 }

@@ -10,6 +10,7 @@ import { AppError } from '../errors';
 import { ENGINE_VERSION } from '../version';
 import { defaultPorts, type Ports } from './ports';
 import { recordRun } from './insights';
+import { withoutOtherRequests } from './redact';
 import { buildSnapshot } from './snapshot';
 
 export const READINESS_PROPERTY = 'scrutineer.readiness';
@@ -67,7 +68,9 @@ export async function runCheck(
     : [];
 
   const t2 = performance.now();
-  const output = evaluate({ snapshot, definition, settings: engineSettings(settings), overrides });
+  const evaluated = evaluate({ snapshot, definition, settings: engineSettings(settings), overrides });
+  // Runs made as the app never save, post or return other requests' details (FR-082).
+  const output = args.as === 'app' ? withoutOtherRequests(evaluated) : evaluated;
   const result: ReadinessResult = {
     ...output,
     runAt: started.toISOString(),

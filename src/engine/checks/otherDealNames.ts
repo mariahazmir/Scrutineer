@@ -5,7 +5,7 @@
  */
 import { normaliseName } from '../normalise';
 import type { CheckFn, OtherRequest } from '../types';
-import { EMPTY_COUNTERPARTY, counterpartyOf, unreadable } from './context';
+import { ANOTHER_REQUEST, EMPTY_COUNTERPARTY, counterpartyOf, unreadable } from './context';
 import { NO_DOCX_REASON, evidenceList, located, readableDocuments } from './documents';
 import { andList, plural } from './text';
 
@@ -51,8 +51,16 @@ export const otherDealNames: CheckFn<'otherDealNames'> = (config, { snapshot }) 
   }
   hits.sort((a, b) => a.paragraph - b.paragraph);
   const described = hits.map((h) => `"${h.request.counterparty}", the counterparty on ${h.request.key}`);
+  const one = hits.length === 1;
   return {
     outcome: 'flag',
+    refs: hits.map((h) => ({ key: h.request.key, detail: h.request.counterparty })),
+    redacted: {
+      reason: one
+        ? `${newest.filename} mentions the counterparty of ${ANOTHER_REQUEST}. It may have been copied from that deal.`
+        : `${newest.filename} mentions the counterparties of ${hits.length} other requests in this project. It may have been copied from those deals.`,
+      evidence: evidenceList([...new Set(hits.map((h) => `${newest.filename} ¶${h.paragraph}`))]),
+    },
     reason: `${newest.filename} mentions ${andList(described)}. It may have been copied from that deal.`,
     evidence: evidenceList(
       hits.map((h) => `${located(h.request.counterparty, newest.filename, h.paragraph)} (${h.request.key})`),

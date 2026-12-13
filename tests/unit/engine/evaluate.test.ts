@@ -204,3 +204,36 @@ describe('evaluate: result metadata', () => {
     });
   });
 });
+
+describe('evaluate: other requests named (FR-083)', () => {
+  const naming: CheckRegistry = {
+    requiredField: () => ({
+      outcome: 'flag',
+      reason: 'CLSD-7 says so.',
+      evidence: 'CLSD-7',
+      refs: [{ key: 'CLSD-7', detail: 'Globex' }],
+      redacted: { reason: 'Another request in this project says so.' },
+    }),
+  };
+
+  it('copies refs and the version without details onto the outcome', () => {
+    const [outcome] = evaluate(makeInput({ definition: makeDefinition([fieldCheck('a')]) }), naming).outcomes;
+    expect(outcome?.refs).toEqual([{ key: 'CLSD-7', detail: 'Globex' }]);
+    expect(outcome?.redacted).toEqual({ reason: 'Another request in this project says so.' });
+  });
+
+  it('leaves both out when the check names nobody', () => {
+    const [outcome] = evaluate(makeInput({ definition: makeDefinition([fieldCheck('a')]) }), stub).outcomes;
+    expect(outcome).not.toHaveProperty('refs');
+    expect(outcome).not.toHaveProperty('redacted');
+  });
+
+  it('supplies a generic version when a check names requests but gives none', () => {
+    const careless: CheckRegistry = {
+      requiredField: () => ({ outcome: 'flag', reason: 'CLSD-7 says so.', refs: [{ key: 'CLSD-7' }] }),
+    };
+    const [outcome] = evaluate(makeInput({ definition: makeDefinition([fieldCheck('a')]) }), careless).outcomes;
+    expect(outcome?.redacted?.reason).toBe('This result refers to another request in this project.');
+    expect(outcome?.redacted?.evidence).toBeUndefined();
+  });
+});

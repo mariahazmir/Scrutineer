@@ -58,6 +58,8 @@ export interface FakeOptions {
   pages?: Record<string, number | null>;
   /** Whether the context user can browse the issue, asked as the app. Default true. */
   canBrowse?: boolean;
+  /** Issue keys the viewer can see; default every key asked about. "fail" makes the lookup throw. */
+  visibleKeys?: string[] | 'fail';
   names?: Record<string, string>;
   requestTypes?: { id: string; name: string; issueTypeId: string }[];
   /** What the portal viewer sees: null when they cannot see the request. Default: the issue, desk 10. */
@@ -113,6 +115,11 @@ export async function fakePorts(options: FakeOptions = {}) {
     hasProjectPermission: vi.fn(async () => options.isAgent ?? true),
     addInternalComment: vi.fn(async () => 'servicedesk' as const),
     canBrowseIssue: vi.fn(async () => options.canBrowse ?? true),
+    visibleIssueKeys: vi.fn(async (keys: readonly string[], _as: As) => {
+      if (options.visibleKeys === 'fail') throw new Error('bulk fetch failed');
+      const visible = options.visibleKeys;
+      return visible === undefined ? [...keys] : keys.filter((k) => visible.includes(k));
+    }),
     getDisplayNames: vi.fn(async () => options.names ?? {}),
     listRequestTypes: vi.fn(async (_desk: string, _as: As) => options.requestTypes ?? []),
     searchCounterpartyRequests: vi.fn(async (_p: string, _f: string, _as: As) => {

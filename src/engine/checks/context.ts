@@ -75,3 +75,6 @@ export function outcomeOf(r: OtherRequest): string {
   const how = endedAs(r);
   return r.resolvedOn ? `${how} on ${r.resolvedOn}` : how;
 }
+
+/** How results say a request the reader may not see (FR-082, FR-083). */
+export const ANOTHER_REQUEST = 'another request in this project';

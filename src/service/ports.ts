@@ -31,6 +31,7 @@ import {
   getApprovers,
   getFieldChanges,
   getLinkedIssues,
+  visibleIssueKeys,
   getPageVersion,
   getReporter,
   getUserGroups,
@@ -68,6 +69,8 @@ export interface Ports {
   // Context checks (User Story 8)
   searchCounterpartyRequests(projectKey: string, counterpartyFieldId: string, as: As): Promise<OtherRequest[]>;
   getLinkedIssues(issueId: string, as: As): Promise<LinkedIssue[]>;
+  /** The keys among these that the caller can see (FR-083). */
+  visibleIssueKeys(keys: readonly string[], as: As): Promise<string[]>;
   getReporter(issueId: string, as: As): Promise<Actor | null>;
   getApprovers(issueId: string, as: As): Promise<Actor[]>;
   getFieldChanges(issueId: string, fieldId: string, as: As): Promise<FieldChange[]>;
@@ -98,6 +101,7 @@ export function defaultPorts(): Ports {
     listRequestTypes,
     searchCounterpartyRequests,
     getLinkedIssues,
+    visibleIssueKeys,
     getReporter,
     getApprovers,
     getFieldChanges,

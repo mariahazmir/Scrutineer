@@ -21,14 +21,15 @@ export const counterpartyHistory: CheckFn<'counterpartyHistory'> = (config, { sn
   if (same.length === 0) {
     return { outcome: 'pass', info: true, reason: `No other requests with ${own.name} in the project.` };
   }
-  const shown = same
-    .slice(0, SHOWN)
-    .map((r) => `${r.key} ${r.requestTypeName ?? 'request'}, ${outcomeOf(r)}`);
+  const named = same.slice(0, SHOWN);
+  const shown = named.map((r) => `${r.key} ${r.requestTypeName ?? 'request'}, ${outcomeOf(r)}`);
   const more = same.length > SHOWN ? ` (+${same.length - SHOWN} more)` : '';
   return {
     outcome: 'pass',
     info: true,
     reason: `${plural(same.length, 'other request')} with ${own.name}: ${shown.join('; ')}${more}.`,
-    evidence: same.slice(0, SHOWN).map((r) => r.key).join(', '),
+    evidence: named.map((r) => r.key).join(', '),
+    refs: named.map((r) => ({ key: r.key, detail: r.counterparty })),
+    redacted: { reason: `${plural(same.length, 'other request')} with ${own.name} in this project.` },
   };
 };

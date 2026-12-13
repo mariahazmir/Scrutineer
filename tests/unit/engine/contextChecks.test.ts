@@ -270,3 +270,90 @@ describe('assetRecord (FR-080)', () => {
     );
   });
 });
+
+describe('other requests named in a result (FR-083)', () => {
+  const ANOTHER = 'another request in this project';
+
+  /** The version without details names none of the given keys or texts. */
+  function expectHidden(text: string | undefined, secrets: string[]) {
+    for (const secret of secrets) expect(text ?? '').not.toContain(secret);
+  }
+
+  it('otherDealNames records the deal it names and a version without it', () => {
+    const r = otherDealNames(
+      config('otherDealNames', { counterpartyFieldId: CP }),
+      snap({ otherRequests: [request({ key: 'CLSD-7', counterparty: 'Globex Corporation' })] }, {
+        documents: [doc(['Agreement between Acme Ltd and', 'Globex Corporation, the Supplier.'])],
+      }),
+    );
+    expect(r.refs).toEqual([{ key: 'CLSD-7', detail: 'Globex Corporation' }]);
+    expect(r.redacted?.reason).toBe(
+      `Draft_v3.docx mentions the counterparty of ${ANOTHER}. It may have been copied from that deal.`,
+    );
+    expect(r.redacted?.evidence).toBe('Draft_v3.docx ¶2');
+    expectHidden(r.redacted?.reason, ['CLSD-7', 'Globex']);
+  });
+
+  it('otherDealNames counts several deals without naming them', () => {
+    const r = otherDealNames(
+      config('otherDealNames', { counterpartyFieldId: CP }),
+      snap({
+        otherRequests: [
+          request({ key: 'CLSD-7', counterparty: 'Globex Corporation' }),
+          request({ key: 'CLSD-8', counterparty: 'Initech Systems' }),
+        ],
+      }, { documents: [doc(['Globex Corporation and Initech Systems'])] }),
+    );
+    expect(r.refs?.map((x) => x.key)).toEqual(['CLSD-7', 'CLSD-8']);
+    expect(r.redacted?.reason).toBe(
+      'Draft_v3.docx mentions the counterparties of 2 other requests in this project. It may have been copied from those deals.',
+    );
+  });
+
+  it('priorRequest names the request that passed it, and the ones that did not count', () => {
+    const check = config('priorRequest', { counterpartyFieldId: CP, requestTypeId: '130', requestTypeName: 'NDA' });
+    const pass = priorRequest(check, snap({ otherRequests: [request({})] }));
+    expect(pass.refs).toEqual([{ key: 'CLSD-2', detail: 'Acme Ltd' }]);
+    expect(pass.redacted).toEqual({ reason: `Acme Ltd has a resolved NDA request: ${ANOTHER}.` });
+
+    const flag = priorRequest(check, snap({ otherRequests: [request({ resolution: 'Declined' }), request({ key: 'CLSD-5', resolution: 'Duplicate' })] }));
+    expect(flag.refs?.map((x) => x.key)).toEqual(['CLSD-5', 'CLSD-2']); // in the order the reason names them
+    expect(flag.redacted?.reason).toBe(
+      'No resolved NDA request for Acme Ltd was found in the project. 2 other NDA requests for Acme Ltd did not count.',
+    );
+    expectHidden(flag.redacted?.reason, ['CLSD-2', 'CLSD-5']);
+  });
+
+  it('counterpartyHistory gives a count without keys', () => {
+    const r = counterpartyHistory(
+      config('counterpartyHistory', { counterpartyFieldId: CP }),
+      snap({ otherRequests: [request({ key: 'CLSD-2', createdOn: '2026-01-01' }), request({ key: 'CLSD-3', createdOn: '2026-02-01' })] }),
+    );
+    expect(r.refs?.map((x) => x.key)).toEqual(['CLSD-3', 'CLSD-2']); // newest first, as shown
+    expect(r.redacted).toEqual({ reason: '2 other requests with Acme Ltd in this project.' });
+  });
+
+  it('linkedWorkActive names the linked issue and its summary, and the version without them keeps the resolution', () => {
+    const link = { key: 'PROJ-4', summary: 'Launch in Malaysia', linkType: 'relates to', statusName: 'Closed', statusCategory: 'done', resolution: "Won't Do" };
+    const r = linkedWorkActive(config('linkedWorkActive', {}), snap({ linkedIssues: [link] }));
+    expect(r.refs).toEqual([{ key: 'PROJ-4', detail: 'Launch in Malaysia' }]);
+    expect(r.redacted).toEqual({
+      reason: "Work linked to this request was closed as Won't Do. Confirm this request is still needed.",
+      evidence: "Won't Do",
+    });
+  });
+
+  it('results that name no other request carry no refs', () => {
+    const clean = otherDealNames(
+      config('otherDealNames', { counterpartyFieldId: CP }),
+      snap({ otherRequests: [request({ key: 'CLSD-7', counterparty: 'Globex Corporation' })] }, { documents: [doc(['Acme Ltd only.'])] }),
+    );
+    expect(clean.refs).toBeUndefined();
+    expect(clean.redacted).toBeUndefined();
+    const none = priorRequest(
+      config('priorRequest', { counterpartyFieldId: CP, requestTypeId: '130', requestTypeName: 'NDA' }),
+      snap({ otherRequests: [] }),
+    );
+    expect(none.refs).toBeUndefined();
+  });
+});

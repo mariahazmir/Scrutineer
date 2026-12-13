@@ -291,3 +291,24 @@ export async function findAssets(objectTypeName: string, name: string, as: As): 
     return { objectKey: o.objectKey ?? '', label: o.label ?? '', attributes };
   });
 }
+
+/** Jira's bulk fetch takes at most 100 issues per call. */
+const BULK_MAX = 100;
+
+/**
+ * Which of these issue keys the caller can see (FR-083). Uses bulk fetch, not a JQL `key in (…)`
+ * search: JQL rejects the whole query when one key is hidden, while bulk fetch returns the visible
+ * issues and lists the rest as errors.
+ */
+export async function visibleIssueKeys(keys: readonly string[], as: As): Promise<string[]> {
+  const unique = [...new Set(keys)];
+  const visible: string[] = [];
+  for (let i = 0; i < unique.length; i += BULK_MAX) {
+    const body = await requestJira<{ issues?: { key?: string }[] }>(as, route`/rest/api/3/issue/bulkfetch`, {
+      method: 'POST',
+      body: { issueIdsOrKeys: unique.slice(i, i + BULK_MAX), fields: ['summary'] },
+    });
+    for (const issue of body?.issues ?? []) if (issue.key) visible.push(issue.key.toUpperCase());
+  }
+  return unique.filter((key) => visible.includes(key.toUpperCase()));
+}
