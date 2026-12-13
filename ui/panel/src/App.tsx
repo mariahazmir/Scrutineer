@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { DISCLAIMER } from '../../../src/contracts/disclaimer';
 import Button from '@atlaskit/button/new';
 import { Stack, Text } from '@atlaskit/primitives';
 import SectionMessage from '@atlaskit/section-message';
@@ -189,7 +190,7 @@ export default function App() {
       {state.definition && <DefinitionSection definition={state.definition} />}
 
       <Text size="small" color="color.text.subtlest">
-        Scrutineer checks process steps only, not legal content.
+        {DISCLAIMER}
         {state.privacyMode ? ' Privacy mode is on: document text is not read.' : ''}
       </Text>
     </Stack>

@@ -1,8 +1,9 @@
 /** Output shapes of the Rovo actions (contracts/rovo.md). Kept small: the agent reads them. */
 import type { Overall, OwedBy } from '../engine/types';
+import { DISCLAIMER } from './disclaimer';
 
-export const ROVO_DISCLAIMER =
-  'Scrutineer checks process steps only and does not give legal opinions.';
+/** Every agent and MCP reply ends with the one disclaimer (FR-086). */
+export const ROVO_DISCLAIMER = DISCLAIMER;
 
 export type RovoErrorCode =
   | 'NOT_VISIBLE_OR_NOT_FOUND'

@@ -45,15 +45,15 @@ modules:
       expression: |-
         let r = issue.properties['scrutineer.readiness'];
         r == null
-          ? 'Scrutineer has not checked this request yet. Run the check in the Scrutineer panel, then try again.'
+          ? 'Scrutineer has not checked this request yet. Run the check in the Scrutineer panel, then try again. Scrutineer checks process steps only. It does not review legal content or give legal advice.'
           : r.state == 'no-definition'
             ? true
             : r.state != 'ready'
-              ? 'Scrutineer found ' + r.flags + (r.flags == 1 ? ' item' : ' items') + ' still needed. Fix or override them in the Scrutineer panel, then run the check again.'
+              ? 'Scrutineer found ' + r.flags + (r.flags == 1 ? ' item' : ' items') + ' still needed. Fix or override them in the Scrutineer panel, then run the check again. Scrutineer checks process steps only. It does not review legal content or give legal advice.'
               : new Date(r.checkedAt).getTime() + 1000 < issue.updated.getTime()
-                ? 'This request changed after its last Scrutineer check. Run the check again in the Scrutineer panel.'
+                ? 'This request changed after its last Scrutineer check. Run the check again in the Scrutineer panel. Scrutineer checks process steps only. It does not review legal content or give legal advice.'
                 : true
-      errorMessage: Scrutineer could not confirm that this request is ready for review. Run the check in the Scrutineer panel, then try again.
+      errorMessage: Scrutineer could not confirm that this request is ready for review. Run the check in the Scrutineer panel, then try again. Scrutineer checks process steps only. It does not review legal content or give legal advice.
   # Settings and definitions of ready (US3). Jira shows it to Jira admins only; every
   # resolver call also checks ADMINISTER (FR-050).
   jira:adminPage:
@@ -146,6 +146,10 @@ modules:
           nullable: false
         flaggedChecks:
           description: Flagged checks with who owes each, separated by semicolons
+          type: string
+          nullable: false
+        disclaimer:
+          description: The disclaimer to include wherever the result is posted
           type: string
           nullable: false
       outputContext:

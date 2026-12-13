@@ -8,6 +8,7 @@
  * themselves), and a viewer who cannot see it gets nothing. Only requests in Scrutineer's own
  * service desk are answered.
  */
+import { DISCLAIMER } from '../contracts/disclaimer';
 import { defaultPorts, type Ports } from '../service/ports';
 
 export interface PortalContext {
@@ -25,10 +26,12 @@ export interface StillNeededResponse {
   /** When the stored result was produced (ISO). */
   checkedAt?: string;
   items: StillNeededItem[];
+  /** The one disclaimer (FR-086). */
+  disclaimer: string;
 }
 
 const ISSUE_KEY = /^[A-Z][A-Z0-9_]*-[1-9]\d*$/;
-const NOTHING: StillNeededResponse = { checked: false, items: [] };
+const NOTHING: StillNeededResponse = { checked: false, items: [], disclaimer: DISCLAIMER };
 
 export async function stillNeeded(
   context: PortalContext | undefined,
@@ -48,5 +51,5 @@ export async function stillNeeded(
   const items = result.outcomes
     .filter((o) => o.outcome === 'flag' && !o.info && o.owedBy === 'Requester')
     .map((o) => ({ title: o.title, fix: o.fixHint ?? '' }));
-  return { checked: true, checkedAt: result.runAt, items };
+  return { checked: true, checkedAt: result.runAt, items, disclaimer: DISCLAIMER };
 }

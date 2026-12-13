@@ -37,7 +37,7 @@ Access: Jira administrators only. The module enforces this, and every write also
 
 | Function | Payload | Returns | Notes |
 |---|---|---|---|
-| `getStillNeeded` | none (the request comes from the portal context) | `{ checked: boolean, checkedAt?, items: {title, fix}[] }` | FR-025. Fetches `/rest/servicedeskapi/request/{key}` as the viewer: a 403 or 404, or a request outside the configured service desk, returns `{ checked: false, items: [] }`. Items are the stored result's open, non-info flags owed by Requester; no reasons or evidence. Customers can call it; anonymous viewers are not supported |
+| `getStillNeeded` | none (the request comes from the portal context) | `{ checked: boolean, checkedAt?, items: {title, fix}[], disclaimer }` | FR-025. Fetches `/rest/servicedeskapi/request/{key}` as the viewer: a 403 or 404, or a request outside the configured service desk, returns `{ checked: false, items: [], disclaimer }`. `disclaimer` is always the one disclaimer (FR-086); the portal shows it with "As of {when}, when Scrutineer last checked the paperwork on this request." (FR-087). Items are the stored result's open, non-info flags owed by Requester; no reasons or evidence. Customers can call it; anonymous viewers are not supported |
 
 ## Trigger (`trigger` → `on-issue-updated`)
 
@@ -51,5 +51,5 @@ Access: Jira administrators only. The module enforces this, and every write also
   • Signed quote not attached (owed by Requester)
   • Finance approval not recorded (owed by Approver)
   • Placeholder "[VENDOR]" in Draft_v3.docx ¶14 (owed by Preparer)
-  Scrutineer checks process steps only, not legal content.
+  Scrutineer checks process steps only. It does not review legal content or give legal advice.
   ```

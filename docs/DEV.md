@@ -325,3 +325,22 @@ scope); the forge on PATH (14.2.0) fails on `app.rovo`, so use the fnm forge.
     lozenge.
   - **Deploy:** needed three tries: the description length error, then a "fetch failed" upload
     during a spell of connection resets.
+
+## One disclaimer (T129, 13 Dec, 7.5.0)
+
+- **Where it lives:** `DISCLAIMER` in src/contracts/disclaimer.ts, which has no imports, so the panel
+  and admin bundles import it directly.
+  - **Used by:** the internal comment, the Rovo and MCP replies (`ROVO_DISCLAIMER`), the
+    Automation step's new `disclaimer` output and the portal resolver's `disclaimer` field.
+  - **The gate message in manifest.yml** is a copy, kept in step by
+    tests/unit/contracts/disclaimer.test.ts. The same test fails if any other source file
+    writes the sentence out.
+- **Portal wording (FR-087):** "As of {when}, when Scrutineer last checked the paperwork on this
+  request." (`portalAsOf`). Forge's UI Kit bundler took the import of the .ts file from
+  ui/portal/index.jsx without changes.
+- **Checked on the dev site:**
+  - **Panel footer:** CLSD-11 shows the new sentence.
+  - **Portal:** CLSD-6 shows the new "As of" line and the disclaimer.
+  - **Titles:** CLSD-6 re-run by hand at 11:49 PM so its stored result carries the T128 titles
+    ("Quote attached").
+  - **Not exercised live:** the gate message and the Automation output; both are covered by tests.

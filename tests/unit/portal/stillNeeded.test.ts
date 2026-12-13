@@ -1,4 +1,5 @@
 /** "Still needed from you" on the customer portal (FR-025). */
+import { DISCLAIMER } from '../../../src/contracts/disclaimer';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@forge/kvs', () => ({ kvs: {} }));
@@ -8,6 +9,9 @@ import type { CheckConfig, DefinitionOfReady } from '../../../src/engine/types';
 import { stillNeeded } from '../../../src/portal/stillNeeded';
 import { runCheck } from '../../../src/service/runCheck';
 import { fakePorts, type FakeOptions } from '../service/fakePorts';
+
+/** What a viewer gets when there is nothing to show: still with the disclaimer (FR-086). */
+const NOTHING = { checked: false, items: [], disclaimer: DISCLAIMER };
 
 const counterparty: CheckConfig = {
   id: 'counterparty',
@@ -65,6 +69,7 @@ describe('stillNeeded', () => {
         { title: 'Counterparty filled in', fix: 'Fill in the counterparty name.' },
         { title: 'Deadline set', fix: 'Set a due date.' },
       ],
+      disclaimer: DISCLAIMER,
     });
     expect(ports.getPortalRequest).toHaveBeenCalledWith('CLSD-12', 'user');
   });
@@ -102,24 +107,21 @@ describe('stillNeeded', () => {
 
   it('gives nothing to a viewer who cannot see the request', async () => {
     const { ports } = await checked({ portalRequest: null });
-    expect(await stillNeeded(context, ports)).toEqual({ checked: false, items: [] });
+    expect(await stillNeeded(context, ports)).toEqual(NOTHING);
   });
 
   it("gives nothing for another service desk's request", async () => {
     const { ports } = await checked({ portalRequest: { issueId: '10012', serviceDeskId: '99' } });
-    expect(await stillNeeded(context, ports)).toEqual({ checked: false, items: [] });
+    expect(await stillNeeded(context, ports)).toEqual(NOTHING);
   });
 
   it('gives nothing before the first check, before setup, or without a request key', async () => {
     const { ports } = await fakePorts({ definition });
-    expect(await stillNeeded(context, ports)).toEqual({ checked: false, items: [] });
+    expect(await stillNeeded(context, ports)).toEqual(NOTHING);
     const { ports: unset } = await fakePorts({ settings: null });
-    expect(await stillNeeded(context, unset)).toEqual({ checked: false, items: [] });
-    expect(await stillNeeded({ extension: {} }, ports)).toEqual({ checked: false, items: [] });
-    expect(await stillNeeded({ extension: { request: { key: 'not a key' } } }, ports)).toEqual({
-      checked: false,
-      items: [],
-    });
+    expect(await stillNeeded(context, unset)).toEqual(NOTHING);
+    expect(await stillNeeded({ extension: {} }, ports)).toEqual(NOTHING);
+    expect(await stillNeeded({ extension: { request: { key: 'not a key' } } }, ports)).toEqual(NOTHING);
     expect(ports.getPortalRequest).not.toHaveBeenCalledWith('not a key', 'user');
   });
 });

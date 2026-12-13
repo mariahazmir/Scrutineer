@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { DISCLAIMER } from '../../../src/contracts/disclaimer';
 import { Box, Stack, Text, xcss } from '@atlaskit/primitives';
 import SectionMessage from '@atlaskit/section-message';
 import Spinner from '@atlaskit/spinner';
@@ -76,7 +77,7 @@ export default function App() {
           {/* Jira already shows the page title "Scrutineer" above this frame. */}
           <Text as="p" color="color.text.subtle">
             Set which legal requests are checked, and what “ready for review” means for each request
-            type. Scrutineer checks process steps only, not legal content.
+            type. {DISCLAIMER}
           </Text>
         </Stack>
 

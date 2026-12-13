@@ -3,6 +3,7 @@
  * "Trigger", FR-022). Plain text: one header line, one bullet per flag, then the process-only
  * line (Constitution I). Overridden and information-only outcomes are left out.
  */
+import { DISCLAIMER } from '../contracts/disclaimer';
 import {
   ROVO_DISCLAIMER,
   type RovoCheckOutput,
@@ -14,7 +15,8 @@ import { formatNumber, quotedList } from '../engine/checks/text';
 import type { CheckConfig, DefinitionOfReady, ReadinessResult } from '../engine/types';
 import { isInfoType } from '../engine/types';
 
-export const PROCESS_ONLY_LINE = 'Scrutineer checks process steps only, not legal content.';
+/** The internal comment's last line: the one disclaimer (FR-086). */
+export const PROCESS_ONLY_LINE = DISCLAIMER;
 
 const trimStop = (text: string) => text.trim().replace(/\.$/, '');
 

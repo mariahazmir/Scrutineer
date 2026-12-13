@@ -27,7 +27,7 @@ Manifest keys must be verified against the Forge CLI 14.x template (research R6)
   "privacyMode": false,
   "persisted": false,
   "lastSavedResultAt": "2026-12-15T10:02:11+08:00",
-  "disclaimer": "Scrutineer checks process steps only and does not give legal opinions."
+  "disclaimer": "Scrutineer checks process steps only. It does not review legal content or give legal advice."
 }
 ```
 

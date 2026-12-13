@@ -58,7 +58,7 @@ not saved to the ticket, and nothing is changed.
 | `privacyMode` | When true, document text was not read |
 | `persisted` | Always `false` |
 | `lastSavedResultAt` | When the ticket was last checked from its panel, or null |
-| `disclaimer` | "Scrutineer checks process steps only and does not give legal opinions." |
+| `disclaimer` | "Scrutineer checks process steps only. It does not review legal content or give legal advice." |
 
 On failure the tool returns `{ error, message, disclaimer }` instead. `error` is one of
 `NOT_VISIBLE_OR_NOT_FOUND`, `NOT_A_REQUEST`, `NO_DEFINITION`, `NOT_CONFIGURED`,
@@ -104,4 +104,4 @@ and `SEVERAL_MATCHES` (`candidates` lists them; ask the user which one).
 > - Quote attached: no attachment has "quote" in its filename. Owed by the Requester. Fix: attach the signed quote with "quote" in the filename.
 > - …
 >
-> Scrutineer checks process steps only and does not give legal opinions.
+> Scrutineer checks process steps only. It does not review legal content or give legal advice.

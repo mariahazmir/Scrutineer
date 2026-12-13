@@ -1,5 +1,6 @@
 // Shared with the backend so the admin page and the resolvers can never drift apart.
-// Type-only imports: nothing from src/ is bundled into the UI.
+// Type-only imports: nothing from src/ is bundled into the UI, except the dependency-free
+// src/contracts/disclaimer.ts.
 export type {
   CheckConfig,
   CheckParamsByType,

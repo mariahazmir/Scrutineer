@@ -1,4 +1,5 @@
 /** The Jira Automation step: runs and saves the check as the app, with coarse outputs. */
+import { DISCLAIMER } from '../../../src/contracts/disclaimer';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@forge/kvs', () => ({ kvs: {} }));
@@ -52,6 +53,7 @@ describe('runAutomationCheck', () => {
       overall: 'attention',
       flagCount: 2,
       flaggedChecks: 'Counterparty filled in (Requester); Reviewer assigned (Preparer)',
+      disclaimer: DISCLAIMER,
     });
   });
 
@@ -81,7 +83,7 @@ describe('runAutomationCheck', () => {
   it('reports a request type with no definition without failing the rule', async () => {
     const { ports } = await fakePorts({ requestTypeId: '99' });
     const out = await runAutomationCheck({ issueKey: 'CLSD-12' }, ports);
-    expect(out).toEqual({ issueKey: 'CLSD-12', overall: 'no-definition', flagCount: 0, flaggedChecks: '' });
+    expect(out).toEqual({ issueKey: 'CLSD-12', overall: 'no-definition', flagCount: 0, flaggedChecks: '', disclaimer: DISCLAIMER });
   });
 
   it.each([undefined, '', 'not a key', 42])('stops the rule when the issue key is %s', async (issueKey) => {

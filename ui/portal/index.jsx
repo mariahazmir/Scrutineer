@@ -6,6 +6,7 @@
 import React, { useEffect, useState } from 'react';
 import ForgeReconciler, { Icon, Inline, Spinner, Stack, Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
+import { portalAsOf } from '../../src/contracts/disclaimer';
 
 function formatDate(iso) {
   const date = new Date(iso);
@@ -28,12 +29,20 @@ function StillNeeded() {
   if (state.loading) return <Spinner label="Loading" size="small" />;
   if (state.failed) return <Text color="color.text.subtle">This list could not be loaded. Please refresh the page.</Text>;
 
-  const { checked, checkedAt, items } = state.data;
+  const { checked, checkedAt, items, disclaimer } = state.data;
+  const note = disclaimer && (
+    <Text size="small" color="color.text.subtle">
+      {disclaimer}
+    </Text>
+  );
   if (!checked) {
     return (
-      <Text color="color.text.subtle">
-        Nothing yet. If the legal team needs anything more from you, it will be listed here.
-      </Text>
+      <Stack space="space.150">
+        <Text color="color.text.subtle">
+          Nothing yet. If the legal team needs anything more from you, it will be listed here.
+        </Text>
+        {note}
+      </Stack>
     );
   }
 
@@ -58,9 +67,10 @@ function StillNeeded() {
       )}
       {when && (
         <Text size="small" color="color.text.subtle">
-          As of {when}, when the legal team last checked this request.
+          {portalAsOf(when)}
         </Text>
       )}
+      {note}
     </Stack>
   );
 }

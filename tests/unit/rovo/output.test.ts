@@ -118,7 +118,7 @@ describe('toRovoOutput', () => {
       disclaimer: ROVO_DISCLAIMER,
     });
     expect(ROVO_DISCLAIMER).toBe(
-      'Scrutineer checks process steps only and does not give legal opinions.',
+      'Scrutineer checks process steps only. It does not review legal content or give legal advice.',
     );
   });
 

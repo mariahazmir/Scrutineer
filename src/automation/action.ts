@@ -8,6 +8,7 @@
  * flagged check titles with their owners), never reasons, evidence or document text, because
  * whoever writes the rule may put them in a comment or a message.
  */
+import { DISCLAIMER } from '../contracts/disclaimer';
 import { AppError } from '../errors';
 import { defaultPorts, type Ports } from '../service/ports';
 import { NOT_CONFIGURED_MESSAGE, runCheck } from '../service/runCheck';
@@ -24,6 +25,8 @@ export interface AutomationOutput {
   flagCount: number;
   /** "Quote attached (Requester); Reviewer assigned (Preparer)", or "" when none. */
   flaggedChecks: string;
+  /** The one disclaimer (FR-086), for rules that post the result somewhere. */
+  disclaimer: string;
 }
 
 /** Automation stops the rule and emails its owner with these messages. */
@@ -72,6 +75,7 @@ export async function runAutomationCheck(
       flaggedChecks: flagged
         .map((o) => (o.owedBy ? `${o.title} (${o.owedBy})` : o.title))
         .join('; '),
+      disclaimer: DISCLAIMER,
     };
   } catch (error) {
     console.error('Automation check failed', error instanceof AppError ? error.code : error);
