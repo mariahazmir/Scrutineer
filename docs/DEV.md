@@ -547,3 +547,55 @@ against 7.6.0, then pointed Scrutineer back at CLSD.
 - **Not covered:** the optional playbook and Assets checks (not added to the preset), the
   readiness gate on the new workflow, and what Assets or Confluence return to an app without
   access (T133's open question).
+
+## Phase 10 start (14 Dec)
+
+- **T094 freeze review** done early, at fb7efbd: all seven principles pass
+  (build/specs/001-scrutineering-check/checklists/freeze-review.md). Two items are still open:
+  T100 (the timed install on a clean site) and the full demo rehearsal. If anything other than a
+  fix, test, doc or demo asset lands before 18 Dec, run the review again.
+- **T102:** script in build/submission/video-script.md, led by the context story and closing on
+  the Insights headline. Recording and upload are still to do. Check the two statistics against
+  their sources first.
+- **T103:** draft in build/submission/devpost.md, with no Teamwork Graph section (T140 not built).
+  The install link and video link are placeholders.
+
+## T100 clean-site install test (14 Dec)
+
+Production deploy of version 2.0.0, then the Jira install link on mariahazmir.atlassian.net: a site
+with Jira, Service Management, Confluence and Assets, and no spaces. I drove the browser; the
+owner signed in, approved the install and ran the seeder.
+
+| Time  | Step                                                                                           |
+| ----- | ---------------------------------------------------------------------------------------------- |
+| 14:51 | Opened the install link (it asked to sign in first)                                            |
+| 14:54 | Installed on Jira                                                                              |
+| 15:01 | Steps 3 to 5 done: LEGAL space, NDA and Employment request types, Contract value, three presets |
+| 15:08 | First result: LEGAL-1 Needs attention (7), after the owner ran the seeder                      |
+| 15:09 | LEGAL-2 Ready for review, LEGAL-3 Needs attention (2)                                          |
+
+All three results match SETUP line for line. About 18 minutes on the clock, including the waits
+for the owner's sign-in, approval and seeder run. Install to presets took 10 minutes. SC-005's
+"under 10 minutes to a correct result" is not shown by this run; a person doing it alone, without
+the hand-offs, should be closer.
+
+Gaps found:
+
+- **The install link was for one product.** It ended in `product=jira`, so SETUP step 2 ("open
+  the same link again and choose Confluence") could not work. Fixed with a new link for both
+  products (`product=jira&product=confluence`). Opened on mariahazmir, it showed Jira as already
+  installed and installed Confluence. SETUP step 1 now installs both, and the steps are
+  renumbered 1 to 6.
+- **Confluence then worked.** I made a "Contract review playbook" page in the site's LEGAL
+  Confluence space and added Playbook unchanged to the vendor rules (version 2, 15 checks). It
+  stayed silent while the page was unchanged. After an edit to the page, LEGAL-1 noted that the
+  playbook was edited after the rules were saved, still with 7 flags.
+- **This site has no resolutions.** Closing in the legal workflow leaves LEGAL-4 and LEGAL-5 in
+  Cancelled with no resolution. The engine already reads a done status named like a "not done"
+  resolution, so both context flags still showed ("LEGAL-4 is Cancelled"). The seeder said "not
+  closed" and told the owner to close them by hand, which was wrong. Fixed: it now reports the
+  status and accepts Cancelled.
+- **The new-site welcome** sends the first visit to a Jira Software template picker. Going
+  straight to a space URL got past it.
+
+The space was created with channel access "Open", the template's default.

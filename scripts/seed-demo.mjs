@@ -246,7 +246,8 @@ async function closeAs(call, key, wanted, say) {
   for (let step = 0; step < 5; step++) {
     const issue = await call(`/rest/api/3/issue/${key}?fields=status,resolution`);
     if (issue.fields.status.statusCategory.key === 'done') {
-      return issue.fields.resolution?.name ?? null;
+      // Sites with no resolutions close by status alone; the engine reads the status name then.
+      return issue.fields.resolution?.name ?? issue.fields.status.name;
     }
     seen.add(issue.fields.status.id);
     const { transitions } = await call(
@@ -628,7 +629,9 @@ async function main() {
       say(`${req.ref}: would close ${key} as ${likely(req.closeAs)} unless it is closed already.`);
     } else {
       const resolution = await closeAs(call, key, req.closeAs, say);
-      if (resolution && req.closeAs.some((r) => r.toLowerCase() === resolution.toLowerCase())) {
+      // The engine also counts these words when a request has a done status but no resolution.
+      const notDone = [...req.closeAs, 'Cancelled', 'Canceled', "Won't Fix", 'Duplicate'];
+      if (resolution && notDone.some((r) => r.toLowerCase() === resolution.toLowerCase())) {
         say(`${req.ref}: ${key} is closed as ${resolution}.`);
       } else {
         say(

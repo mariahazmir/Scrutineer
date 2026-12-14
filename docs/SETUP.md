@@ -1,29 +1,26 @@
 # Setting up Scrutineer
 
 From install to a first check in about 10 minutes. You need a Jira Service Management site where
-you are a Jira admin. Rovo is needed only for the agent (step 7).
+you are a Jira admin. Rovo is needed only for the agent (step 6).
 
 Scrutineer checks whether a legal request is ready for a lawyer to review: the paperwork, fields,
 approvals and draft. It never judges legal content.
 
-## 1. Install on Jira (1 minute)
+## 1. Install on Jira and Confluence (1 minute)
 
-Open the install link, pick your site and choose **Jira**:
+Open the [install link](https://developer.atlassian.com/console/install/75d391fc-a296-4f17-a6e6-11d61c225e98?signature=AYABeGQoCcWUh%2BlpsrnvN%2FZqoBgAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBwcxVM6oMk1oz0OGOKcNm%2FAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDOV%2FO2UJEDGjHyhzfgIBEIA79QnbMyVA2W3KJYvfwpntNrAKWs3DegkGub5yCQpyd2kVXS7UaRyR4jo1xgzLA%2FInxfoXbgsCUPqazf8AB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFzit8dbBVstw%2Fffy%2FNaf1XAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMIYAB%2FW85yD9c7Dv1AgEQgDsnyTO1oHv%2FLVFRq5z9zCbgyvZzqVB6OWK1PhYbSmeHNPCe%2BxKIvPlOJBk0%2Bg1QeRGQDdF61%2FA4OUfcgAAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAbhy25r0MiaS8nXZC%2B5mLt8AAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAwn0%2BiRM8HTgfCrUBMCARCAO0DV0trYAaxUP9jfyU8qvPHNzfyl1hCxfb9zBNqexk6ONAHsk4xPkJCII8F1%2FlIlY6W0aLkEJDt3v0ZjAgAAAAAMAAAQAAAAAAAAAAAAAAAAAOCYd%2FL%2F06Bb8yb7%2BkMYJvj%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLcVEsFwql%2FbET1giPvi39hGMG05maY1nWJFeHC4iH0J16mnyx0bqGVwjIRtUbgjuMZNVt52hTyDFNzQjd32hOEf2U%3D&product=jira&product=confluence), click **Get app**, pick your site and keep both
+**Jira** and **Confluence** ticked. Then click **Install** and approve the app's permissions.
+They are listed in the README under "Privacy".
 
-**Install link:** `<added before submission, T100>`
+Scrutineer needs Confluence only to read Confluence pages: the length of pages linked to a
+request, and when the contract review playbook was last edited. If your site has no Confluence,
+untick it. Those checks then say "Scrutineer isn't installed on Confluence on this site" instead
+of a result.
 
-Jira asks you to approve the app's permissions. They are listed in the README under "Privacy".
+If the site opens on a "Select a template for your first space" page, skip it: go to
+**Spaces → Create space** from the sidebar instead.
 
-## 2. Install on Confluence too (1 minute)
-
-An install link installs into one product at a time. Open the same link again, pick the same
-site and choose **Confluence**. Scrutineer needs this only to read Confluence pages: the length
-of pages linked to a request, and when the contract review playbook was last edited.
-
-Skip it if your site has no Confluence. Those checks then say "Scrutineer isn't installed on
-Confluence on this site" instead of a result.
-
-## 3. A legal project (2 minutes)
+## 2. A legal project (2 minutes)
 
 Skip this if you already run legal intake in Jira Service Management.
 
@@ -34,7 +31,7 @@ Skip this if you already run legal intake in Jira Service Management.
 2. In **Project settings → Request types**, create two more request types on the same work type
    as _Request a contract review_: **NDA** and **Employment contract**.
 
-## 4. One field (2 minutes)
+## 3. One field (2 minutes)
 
 The vendor rules compare the contract value with a finance threshold, so the project needs a
 number field for it.
@@ -48,7 +45,7 @@ number field for it.
 
 Optional: a user-picker field **Legal reviewer**. Without it, the assignee counts as the reviewer.
 
-## 5. Configure Scrutineer (3 minutes)
+## 4. Configure Scrutineer (3 minutes)
 
 **Jira settings → Apps → Scrutineer.**
 
@@ -66,7 +63,7 @@ Optional: a user-picker field **Legal reviewer**. Without it, the assignee count
    Map _Legal reviewer_ too if you created it. Each request type then shows **Set up · Version 1**.
    Open **Edit** on any of them to see or change its rules.
 
-## 6. Demo requests (2 minutes)
+## 5. Demo requests (2 minutes)
 
 The seeder raises three requests with their fields and draft documents, plus the context the
 vendor rules compare against. It needs Node.js 22+, a clone of this repository and an
@@ -112,7 +109,7 @@ the earlier NDA request and the linked supplier request, those two checks do not
 | LEGAL-13 | NDA                       | Party Name _Globex Corporation_, due in 12 days, assigned               | `Mutual_NDA_Globex.docx`              |
 | LEGAL-14 | Employment contract       | Party Name _Jordan Lee_, due yesterday, nobody assigned                 | `Employment_contract_Jordan_Lee.docx` |
 
-## 7. What you should see
+## 6. What you should see
 
 Open each request in Jira and find the **Scrutineer** panel (or the **Readiness** item in the
 right-hand column). Click **Run check**.
@@ -142,7 +139,7 @@ Things to try next:
 
 **Two more context checks** (add them with **Add a check** in the vendor definition):
 
-- **Playbook unchanged** (needs step 2 and `--space`): paste the playbook URL the seeder printed.
+- **Playbook unchanged** (needs Confluence from step 1 and `--space`): paste the playbook URL the seeder printed.
   Information only. Edit the page after saving the rules and the check notes that the rules may
   need a look.
 - **Vendor listed in Assets** (sites with Assets): object type _Vendor_, status attribute
@@ -170,11 +167,11 @@ Things to try next:
 
 | You see                                          | Do this                                                                                  |
 | ------------------------------------------------ | ---------------------------------------------------------------------------------------- |
-| "No definition of ready"                         | The request type has no preset applied yet (step 5)                                      |
-| "Scrutineer is not set up yet" in the panel      | Choose the legal project in the settings (step 5.1)                                      |
-| Contract value check flags on LEGAL-12           | The _Contract value_ field is not on the screen, so the seeder could not set it (step 4) |
-| The seeder says it could not set the demo fields | Add the named field to the request type's layout (step 4), then run it again             |
-| "Scrutineer isn't installed on Confluence"       | Install it on Confluence as well (step 2)                                                |
+| "No definition of ready"                         | The request type has no preset applied yet (step 4)                                      |
+| "Scrutineer is not set up yet" in the panel      | Choose the legal project in the settings (step 4.1)                                      |
+| Contract value check flags on LEGAL-12           | The _Contract value_ field is not on the screen, so the seeder could not set it (step 3) |
+| The seeder says it could not set the demo fields | Add the named field to the request type's layout (step 3), then run it again             |
+| "Scrutineer isn't installed on Confluence"       | Install it on Confluence as well (step 1)                                                |
 | Assets check says "Could not verify"             | Give Scrutineer the Users role on the schema (Optional extras)                           |
 | The seeder says the readiness gate refused       | Run it before adding the gate, or check that request in the panel and run it again       |
 | Placeholder check shows N/A                      | Privacy mode is on. Turn it off in the settings to let Scrutineer read drafts            |
