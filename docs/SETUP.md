@@ -72,7 +72,7 @@ account. The token stays in your shell; nothing is saved. Run it before you add 
 readiness gate: it closes two requests through the workflow, and the gate would stop them.
 
 ```powershell
-git clone https://github.com/mariahazmir/scrutineer.git
+git clone https://github.com/mariahazmir/Scrutineer.git
 cd scrutineer
 $env:JIRA_SITE = 'your-site.atlassian.net'
 $env:JIRA_EMAIL = 'you@example.com'

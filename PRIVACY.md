@@ -60,5 +60,5 @@ delete its stored result.
 
 ## Contact
 
-Questions about privacy: open an issue at <https://github.com/mariahazmir/scrutineer/issues>. Do
+Questions about privacy: open an issue at <https://github.com/mariahazmir/Scrutineer/issues>. Do
 not put personal or confidential details in a public issue; ask for a private contact instead.

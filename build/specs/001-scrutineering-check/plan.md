@@ -147,7 +147,7 @@ scrutineer/
 ```
 
 User-validation notes live outside the repo in `build/validation/user-feedback.md`. Submission
-drafts live in `build/submission/`.
+drafts are kept outside the repo too.
 
 **Structure Decision**: a single Forge app repository. Backend logic is split into a pure
 `engine/` (fully unit-tested, no platform dependency), `adapters/` (all platform I/O) and
