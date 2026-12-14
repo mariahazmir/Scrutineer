@@ -29,6 +29,14 @@ describe('linkedPage (C-7)', () => {
     });
   });
 
+  it('says Scrutineer is not installed on Confluence instead of a bare Could not verify (FR-088)', () => {
+    const r = linkedPage(check, ctx({ linkedPages: [page(7, undefined, false)], unavailable: ['confluenceNotInstalled'] }));
+    expect(r.outcome).toBe('flag');
+    expect(r.reason).toBe(
+      "Could not verify: Scrutineer isn't installed on Confluence on this site. A site admin can install it there too (the Confluence step in the setup guide).",
+    );
+  });
+
   it('flags a page that could not be opened', () => {
     expect(linkedPage(check, ctx({ linkedPages: [page(7, undefined, false)] }))).toEqual({
       outcome: 'flag',

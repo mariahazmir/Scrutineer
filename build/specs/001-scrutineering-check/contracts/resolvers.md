@@ -31,7 +31,7 @@ Access: Jira administrators only. The module enforces this, and every write also
 | `deleteDefinition` | `{ requestTypeId }` | `{}` | |
 | `listPresets` | — | `{ presets: {id,name,checks: CheckConfig[]}[] }` | nda, vendor, employment, policy (FR-054) |
 | `applyPreset` | `{ presetId, requestTypeId, fieldMap: Record<string,string> }` | `{ definition }` | `fieldMap` maps preset placeholders (e.g. `$contractValue`) to site field IDs |
-| `getInsights` *(stretch)* | none (always the last 30 days) | `{ days, from, to, byRequestType: {id,name,runs,flagged,firstChecks,readyFirstTime}[], byCheck: {requestTypeId,requestTypeName,checkId,title,runs,flags}[] }` (as built in T091: `flagged` = runs needing attention; check IDs are unique only per request type, so byCheck carries the request type) | Never per person (FR-071). ADMINISTER only |
+| `getInsights` *(stretch)* | none (always the last 30 days) | `{ days, from, to, caughtAtFirstCheck: {caught,firstChecks}, byRequestType: {id,name,runs,flagged,firstChecks,readyFirstTime,caughtFirstTime}[], byCheck: {requestTypeId,requestTypeName,checkId,title,runs,flags}[] }` (as built in T091: `flagged` = runs needing attention; check IDs are unique only per request type, so byCheck carries the request type) | Never per person (FR-071). ADMINISTER only |
 
 ## Portal resolver (`portal-resolver`, module `still-needed`)
 

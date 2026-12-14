@@ -461,3 +461,89 @@ step reuses what exists.
   resolutions, link types, approvals, the Assets workspace and object types) were read on this
   site through the signed-in browser.
 - **Not yet run with a token:** the dry run and the apply run are the owner's job (T135).
+
+## T133–T138 (14 Dec)
+
+- **T133, reasons for missing products.** New `IssueSnapshot.unavailable` (`assetsAbsent`,
+  `assetsNoAccess`, `confluenceNotInstalled`), filled by the service from a `SourceUnavailable`
+  error the adapters throw. Assets: no workspace (or 404 on the workspace call) → absent; 401/403
+  on the AQL query → no access. Confluence: after a 401/403 or a call that fails before a
+  response, the adapter asks as the app for any one page (`/wiki/api/v2/pages?limit=1`); if that
+  is refused too, Scrutineer is not installed on Confluence. Reasons: "Assets isn't available on
+  this site." (N/A); "Could not verify: Scrutineer cannot read the Vendor list in Assets. An Assets
+  admin can give the app the Users role on that object schema (see the setup guide)."; and
+  "Scrutineer isn't installed on Confluence on this site…" for the linked-page (flag) and playbook
+  (information) checks. **Not checked on a site:** what Assets returns to an app with no schema
+  role (it may be 200 with no objects rather than 403, which would read as "not in the list"), and
+  what Confluence returns to a Jira-only install. T135 or T100 should look.
+- **T134, SETUP.** New step 2 (install on Confluence too), Assets Users role under Optional
+  extras, the seeder's context story and `--space` / `--no-assets`, the two extra context checks,
+  three new troubleshooting rows, the real repository URL, and a token prompt that does not echo.
+- **T136, notices.** `THIRD-PARTY-NOTICES.md` lists the packages actually in the UI bundles (found
+  from source maps of a throwaway build: 46 `@atlaskit` packages, React, Emotion, Floating UI and
+  others) plus fflate and Inter; `build/.specify/LICENSE` carries Spec Kit's MIT licence (checked
+  at github.com/github/spec-kit on 14 Dec). README and LICENSE point to the notices.
+- **T137, policy docs.** `PRIVACY.md` (what is read, a table of what is kept and for how long,
+  who sees results, Rovo and MCP, contact through GitHub issues), `TERMS.md` and `SECURITY.md`
+  (GitHub's private vulnerability reporting: it has to be switched on in the repository's
+  settings). Linked from README.
+- **T138, impact figure.** `getInsights` returns `caughtAtFirstCheck` and `caughtFirstTime` per
+  request type (first checks minus Ready first time). The Insights tab leads with "Caught
+  incomplete at first check", labelled as this site's figure, and the per-type column shows the
+  same share.
+
+## T139 Teamwork Graph spike (14 Dec): stopped, nothing useful
+
+- **Docs read** (developer.atlassian.com/platform/teamwork-graph, 14 Dec): the API is in Preview,
+  runs as the user only (`api.asUser().requestTeamworkGraph`), and new apps cannot send raw
+  Cypher: they must use a curated query or a persisted Cypher query registered through the TWG
+  Labs Query Builder by an app contributor. Each object type a query touches needs its own
+  `read:graph:…` scope; a missing scope gives empty results, not an error.
+- **No curated query goes from a work item to Confluence pages.** The relationship list has
+  "Jira work item links Confluence whiteboard" and "Jira work item links Jira work item remote
+  link" but no work item → page relationship; a linked page is a remote link, which Scrutineer
+  already reads through the REST API. "Confluence content has related entity" goes from pages to
+  recommended entities (Activity, 180-day TTL), the wrong direction for a request.
+- **Fallback, `jiraWorkItemGoals`**: a curated query, so no registration. Called on CLSD-6
+  (`ari:cloud:jira:ef84afa8-…:issue/66400`) as the signed-in admin through the site's
+  `/gateway/api/graphql/twg` endpoint, with `X-Query-Context: ari:cloud:platform::site/{cloudId}`
+  (without it the call fails with "Query context must not be null"): `edges: []`. The site has no
+  goals linked to any request, and legal intake requests rarely would.
+- **Cross-check, `jiraWorkItemHierarchy`** on the same request: returns the two linked work items
+  (issue IDs 66407 and 66441, that is PROC-126 and CLSD-13), the same links the REST API already
+  gives the linked-work check.
+- **Result:** neither path adds anything Scrutineer does not already read, and the page path would
+  need a persisted query, new graph scopes and a scope upgrade for a result that equals the
+  remote links. Stopped as T139 allows; T140 is not built and the Teamwork Graph bonus is not
+  entered (T103). Nothing was registered, deployed or changed on the site for this spike.
+
+## T135 setup rehearsal on a new project (14 Dec)
+
+Followed SETUP steps 3 to 7 on the dev site with a new project, **Legal Rehearsal (LREH)**,
+against 7.6.0, then pointed Scrutineer back at CLSD.
+
+- **Step 3.** Jira now says "spaces": **Create space → Service management → Legal service
+  management**, then a choice of team-managed or company-managed (company-managed used; the
+  template's fields and screens are what the guide assumes). The template brought _Request a
+  contract review_, _Party Name_ and _In Review By Legal_ as the guide says. NDA and Employment
+  contract were added as blank request types on the _Request a contract review_ work type.
+- **Step 4 gap.** The request type's work item view field search did not find _Contract value_
+  (or "value"), although the field has a global context. Added _Contract value_ and _Legal
+  reviewer_ to LREH's contract review screen instead (screen API on screen 10458; the same as
+  **Space settings → Screens** in the UI). SETUP step 4 now offers that route.
+- **Step 5.** As written: project, status, the three presets with Contract value, Party Name and
+  Legal reviewer mapped. Vendor contract review 14 checks, NDA 6, Employment contract 6.
+- **Step 6, seeder fix.** The new space's contract review form requires _Priority_ (and Contract
+  Name, Type, Department); CLSD's does not. The seeder filled Priority with a bare id and the
+  request API refused it with an empty error list. `filler` now sends priority and single-choice
+  values as `{ id }`, preferring Medium. Second run: LREH-1 to LREH-5 raised, LREH-4 and LREH-5
+  closed as Declined through _In Review By Legal_ (the new workflow has no readiness gate),
+  LREH-5 linked to LREH-1, playbook page and the three Assets vendors reused.
+- **Step 7, results (run by hand):** LREH-1 **Needs attention (7)**: quote missing, finance
+  approval, `[VENDOR]` in Draft_v3 ¶14, Globex named in Draft_v4 (LREH-2's counterparty),
+  150,000 vs 120,000, earlier NDA declined, linked work declined; approval-by-requester N/A;
+  earlier requests with Acme Ltd as information. LREH-2 **Ready for review** (6 of 6). LREH-3
+  **Needs attention (2)**: nobody reviewing, due date passed. All three match SETUP step 7.
+- **Not covered:** the optional playbook and Assets checks (not added to the preset), the
+  readiness gate on the new workflow, and what Assets or Confluence return to an app without
+  access (T133's open question).

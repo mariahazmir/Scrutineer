@@ -3,10 +3,14 @@
  * last saved. Information only: the request is not at fault, so it never counts as a flag.
  */
 import type { CheckFn } from '../types';
+import { CONFLUENCE_NOT_INSTALLED, unavailable } from './text';
 
 export const playbookCurrent: CheckFn<'playbookCurrent'> = (config, { snapshot, definitionUpdatedAt }) => {
   const pages = snapshot.context?.playbookPages;
   const page = pages?.find((p) => p.url === config.params.pageUrl);
+  if (unavailable(snapshot, 'confluenceNotInstalled') && (!page || !page.found)) {
+    return { outcome: 'na', info: true, reason: `The playbook page was not compared. ${CONFLUENCE_NOT_INSTALLED}` };
+  }
   if (!page || !page.found || !page.lastEdited) {
     return { outcome: 'na', info: true, reason: 'The playbook page could not be read, so it was not compared.' };
   }

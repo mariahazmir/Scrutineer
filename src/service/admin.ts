@@ -384,6 +384,7 @@ export async function getInsights(ports: AdminPorts): Promise<InsightsResponse> 
       flagged: t.flagged,
       firstChecks: t.firstChecks ?? 0,
       readyFirstTime: t.readyFirstTime ?? 0,
+      caughtFirstTime: Math.max(0, (t.firstChecks ?? 0) - (t.readyFirstTime ?? 0)),
     }))
     .sort((a, b) => b.runs - a.runs || a.name.localeCompare(b.name));
   const byCheck = totals.checks
@@ -394,5 +395,9 @@ export async function getInsights(ports: AdminPorts): Promise<InsightsResponse> 
         a.requestTypeName.localeCompare(b.requestTypeName) ||
         a.title.localeCompare(b.title),
     );
-  return { days: INSIGHT_DAYS, ...windowFor(today), byRequestType, byCheck };
+  const caughtAtFirstCheck = byRequestType.reduce(
+    (sum, t) => ({ caught: sum.caught + t.caughtFirstTime, firstChecks: sum.firstChecks + t.firstChecks }),
+    { caught: 0, firstChecks: 0 },
+  );
+  return { days: INSIGHT_DAYS, ...windowFor(today), caughtAtFirstCheck, byRequestType, byCheck };
 }

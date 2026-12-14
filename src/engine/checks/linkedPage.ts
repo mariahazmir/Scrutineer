@@ -3,10 +3,13 @@
  * service measures each page and throws the body away (research R9), so only lengths reach here.
  */
 import type { CheckFn } from '../types';
-import { COULD_NOT_VERIFY, formatNumber } from './text';
+import { CONFLUENCE_NOT_INSTALLED, COULD_NOT_VERIFY, formatNumber, unavailable } from './text';
 
 export const linkedPage: CheckFn<'linkedPage'> = (config, { snapshot }) => {
   const pages = snapshot.linkedPages;
+  if (unavailable(snapshot, 'confluenceNotInstalled') && (pages === null || pages.some((p) => !p.found))) {
+    return { outcome: 'flag', reason: `${COULD_NOT_VERIFY} ${CONFLUENCE_NOT_INSTALLED}` };
+  }
   if (pages === null) {
     return { outcome: 'flag', reason: `${COULD_NOT_VERIFY} the linked pages could not be read.` };
   }

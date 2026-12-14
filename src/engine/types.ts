@@ -245,7 +245,15 @@ export interface IssueSnapshot {
   dataRead: DataKind[];
   /** Context from the rest of the site (User Story 8). Absent when no check needs it. */
   context?: SnapshotContext;
+  /** Products this run could not use at all, and why (FR-080, FR-088). Absent when none. */
+  unavailable?: UnavailableSource[];
 }
+
+/**
+ * Why a whole product could not be read: the site has no Assets, the app has no role on the
+ * Assets schema, or the app is installed on Jira but not on Confluence.
+ */
+export type UnavailableSource = 'assetsAbsent' | 'assetsNoAccess' | 'confluenceNotInstalled';
 
 // ---------------------------------------------------------------------------
 // Snapshot context (User Story 8). Each part is undefined when not fetched, and

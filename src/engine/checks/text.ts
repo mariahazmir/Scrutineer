@@ -26,6 +26,18 @@ export function plural(count: number, singular: string, pluralForm = `${singular
 
 export const COULD_NOT_VERIFY = 'Could not verify:';
 
+/** Why Confluence checks cannot run (FR-088). Points to the setup step. */
+export const CONFLUENCE_NOT_INSTALLED =
+  "Scrutineer isn't installed on Confluence on this site. A site admin can install it there too (the Confluence step in the setup guide).";
+
+/** True when this run found that product unusable. */
+export function unavailable(
+  snapshot: { unavailable?: readonly string[] },
+  source: 'assetsAbsent' | 'assetsNoAccess' | 'confluenceNotInstalled',
+): boolean {
+  return snapshot.unavailable?.includes(source) ?? false;
+}
+
 /** Locale-independent string comparison for sorting. */
 export function compare(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;

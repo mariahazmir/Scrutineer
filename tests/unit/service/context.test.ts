@@ -93,6 +93,30 @@ describe('readContext', () => {
     expect(ok.snapshot.context?.assetRecords?.vendor).toHaveLength(1);
     const failed = await run([vendor], { assets: 'fail' });
     expect(failed.snapshot.context?.assetRecords?.vendor).toBeNull();
+    expect(failed.snapshot.unavailable).toBeUndefined();
+  });
+
+  it('notes a site without Assets, and does not list Assets as read (FR-080)', async () => {
+    const { snapshot } = await run([vendor], { assets: 'absent' });
+    expect(snapshot.unavailable).toEqual(['assetsAbsent']);
+    expect(snapshot.dataRead).not.toContain('assets');
+  });
+
+  it('notes Assets the app cannot read (FR-080)', async () => {
+    const { snapshot } = await run([vendor], { assets: 'noAccess' });
+    expect(snapshot.unavailable).toEqual(['assetsNoAccess']);
+    expect(snapshot.context?.assetRecords?.vendor).toBeNull();
+  });
+
+  it('notes that Scrutineer is not installed on Confluence, for the playbook and linked pages (FR-088)', async () => {
+    const linkedPage = config('linkedPage', { minContentChars: 200 }, 'page') as CheckConfig;
+    const { snapshot } = await run([playbook, linkedPage], {
+      confluenceNotInstalled: true,
+      remoteLinks: [{ url: PAGE, applicationType: 'com.atlassian.confluence', globalId: 'appId=1&pageId=98305' }],
+    });
+    expect(snapshot.unavailable).toEqual(['confluenceNotInstalled']);
+    expect(snapshot.context?.playbookPages).toEqual([{ url: PAGE, found: false }]);
+    expect(snapshot.linkedPages).toEqual([{ url: PAGE, found: false }]);
   });
 });
 

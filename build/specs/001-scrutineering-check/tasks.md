@@ -313,23 +313,23 @@ from the 15-day build plan. **Feature freeze: 2026-12-18** (Constitution VII).
 
 - [x] T131 [US8] Vendor contract preset gains the six context checks that need only field mapping (FR-089). Update SC-004's expected vendor result, the golden test for LEGAL-12 and the expected results in docs/SETUP.md to the new flag count
 - [x] T132 [US8] Seeder (FR-092) in scripts/seed-demo.mjs: an earlier NDA request for the same counterparty closed as Declined, the vendor draft naming the NDA request's counterparty with a different amount (Draft_v4), an approval recorded by the reporter, a linked request closed as Rejected, a playbook page in a Confluence space given by `--space`, and, only when `/rest/servicedeskapi/assets/workspace` returns a workspace, a Vendor schema and object type with three objects (one with an expired review). Dry run by default; safe to re-run
-- [ ] T133 [P] [US8] Reasons for missing products: Assets absent → Not applicable "Assets isn't available on this site"; Assets present but unreadable → "Could not verify" naming the Users role on the schema (FR-080); Confluence 403 "not installed" → reason says Scrutineer isn't installed on Confluence and points to the setup step (FR-088). Tests in tests/unit/engine/ and tests/unit/service/
-- [ ] T134 [US8] docs/SETUP.md: a numbered step to install on Confluence as well, an optional step to give the app the Users role on the Vendor schema, the seeder's new options, the context-check expected results, and the repository URL in place of `<repository URL>`
-- [ ] T135 [US8] Run the new seeder against a new project on the dev site, follow SETUP's context steps and record the results in docs/DEV.md. This is the rehearsal for T100
+- [x] T133 [P] [US8] Reasons for missing products: Assets absent → Not applicable "Assets isn't available on this site"; Assets present but unreadable → "Could not verify" naming the Users role on the schema (FR-080); Confluence 403 "not installed" → reason says Scrutineer isn't installed on Confluence and points to the setup step (FR-088). Tests in tests/unit/engine/ and tests/unit/service/
+- [x] T134 [US8] docs/SETUP.md: a numbered step to install on Confluence as well, an optional step to give the app the Users role on the Vendor schema, the seeder's new options, the context-check expected results, and the repository URL in place of `<repository URL>`
+- [x] T135 [US8] Run the new seeder against a new project on the dev site, follow SETUP's context steps and record the results in docs/DEV.md. This is the rehearsal for T100
 
 **4. Notices and policy docs (Q17, Q18)**
 
-- [ ] T136 [P] Third-party notices: Spec Kit's licence (check it at github.com/github/spec-kit) next to build/.specify, THIRD-PARTY-NOTICES.md for the Atlaskit (Apache-2.0), React and fflate (MIT) code in the UI bundles and Inter (OFL), and a line in README and LICENSE saying which files are third-party
-- [ ] T137 [P] PRIVACY.md (what is read, what is stored and for how long, who sees results, Rovo and MCP, contact), TERMS.md (as is, process only, not legal advice) and SECURITY.md (how to report a problem). State "no automatic deletion yet" as a known limitation. Link them from README
+- [x] T136 [P] Third-party notices: Spec Kit's licence (check it at github.com/github/spec-kit) next to build/.specify, THIRD-PARTY-NOTICES.md for the Atlaskit (Apache-2.0), React and fflate (MIT) code in the UI bundles and Inter (OFL), and a line in README and LICENSE saying which files are third-party
+- [x] T137 [P] PRIVACY.md (what is read, what is stored and for how long, who sees results, Rovo and MCP, contact), TERMS.md (as is, process only, not legal advice) and SECURITY.md (how to report a problem). State "no automatic deletion yet" as a known limitation. Link them from README
 
 **5. Impact figure (Q26)**
 
-- [ ] T138 [US7] "Caught incomplete at first check" by request type (FR-090): computed from `firstChecks` and `readyFirstTime` in the getInsights resolver, shown as the Insights headline in ui/admin/src/components/InsightsTab.tsx, labelled as this site's figure. Tests in tests/unit/service/
+- [x] T138 [US7] "Caught incomplete at first check" by request type (FR-090): computed from `firstChecks` and `readyFirstTime` in the getInsights resolver, shown as the Insights headline in ui/admin/src/components/InsightsTab.tsx, labelled as this site's figure. Tests in tests/unit/service/
 
 **6. Teamwork Graph (Q31, Q32), one day at most, last before the freeze**
 
-- [ ] T139 Spike: register a persisted Teamwork Graph query for Confluence pages related to a Jira issue and call it with `api.asUser().requestTeamworkGraph` on CLSD-6. If it returns nothing useful by the end of the day, use the curated `jiraWorkItemGoals` query instead; if neither works, stop and record why. Record the query, scopes and results in docs/DEV.md
-- [ ] T140 [US8] If T139 works: information-only check type `relatedInGraph` (FR-091) with its graph scopes in manifest.yml, an adapter that runs only on runs made as the user (Not applicable with the reason otherwise), the admin editor type and tests. Build, deploy and `forge install --upgrade` (the user approves scopes). Then add the Teamwork Graph bonus to T103
+- [x] T139 Spike: register a persisted Teamwork Graph query for Confluence pages related to a Jira issue and call it with `api.asUser().requestTeamworkGraph` on CLSD-6. If it returns nothing useful by the end of the day, use the curated `jiraWorkItemGoals` query instead; if neither works, stop and record why. Record the query, scopes and results in docs/DEV.md
+- [ ] T140 [US8] If T139 works: information-only check type `relatedInGraph` (FR-091) with its graph scopes in manifest.yml, an adapter that runs only on runs made as the user (Not applicable with the reason otherwise), the admin editor type and tests. Build, deploy and `forge install --upgrade` (the user approves scopes). Then add the Teamwork Graph bonus to T103 *Not built (14 Dec): T139 found nothing useful. No curated query goes from a work item to Confluence pages, `jiraWorkItemGoals` is empty on CLSD-6, and the hierarchy query returns only the links the REST API already reads (docs/DEV.md). No Teamwork Graph bonus in T103.*
 
 ---
 

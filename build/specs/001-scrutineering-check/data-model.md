@@ -195,3 +195,10 @@ part is undefined when not fetched and null when it could not be read ("Could no
 `otherRequests` (up to 200, newest first, this request excluded by the checks), `linkedIssues`,
 `reporterAccountId`, `approvalActors` and `assetRecords` (keyed by check ID), and `playbookPages`.
 New `DataKind` values: `otherRequests`, `issueLinks`, `approvalHistory`, `playbookPage`, `assets`.
+
+`IssueSnapshot.unavailable` (T133) lists products this run could not use at all:
+`assetsAbsent` (no Assets workspace: `assetRecord` is N/A, "Assets isn't available on this site"),
+`assetsNoAccess` (Assets refused with 401/403: "Could not verify" naming the Users role on the
+schema) and `confluenceNotInstalled` (Confluence refused the page and the app: `linkedPage` says
+"Could not verify" and `playbookCurrent` N/A, both saying the app isn't installed on Confluence and
+pointing to the setup guide). Absent when there is nothing to report (FR-080, FR-088).

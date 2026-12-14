@@ -48,12 +48,12 @@ Built with [Atlassian Forge](https://developer.atlassian.com/platform/forge/) fo
   NDA?". The same two actions are offered as MCP tools and as a Jira Automation step.
 - **Search and insights.** JQL such as `scrutineerState = "attention"`, a lozenge in the issue's
   right-hand column, and 30-day counts by request type and by check, including the share of
-  requests that were ready at their first check. Never by person.
+  requests caught incomplete at their first check (this site's figure, shown as the headline). Never by person.
 
 ## Try it
 
 See **[docs/SETUP.md](docs/SETUP.md)**: install, a legal project, presets and three demo
-requests in about 10 minutes.
+requests in about 10 minutes. Install it on Confluence too for the page checks.
 
 ## How it is built
 
@@ -121,6 +121,9 @@ Jira / JSM / Confluence REST ──▶ snapshot builder ──▶ check engine �
   overrides), read Confluence pages (the linked-page and playbook checks), read Assets objects
   (the "Counterparty in Assets" check) and app storage.
 
+More detail: [PRIVACY.md](PRIVACY.md) (what is read and kept, and for how long),
+[TERMS.md](TERMS.md) and [SECURITY.md](SECURITY.md) (how to report a problem).
+
 ## Development
 
 ```powershell
@@ -136,4 +139,6 @@ specification, plan and tasks are in [build/specs/001-scrutineering-check](build
 
 ## Licence
 
-[MIT](LICENSE)
+[MIT](LICENSE) for Scrutineer's own code. The Atlassian Design System components, React, fflate,
+the Inter font and the Spec Kit files in `build/.specify/` are third-party, under their own
+licences: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

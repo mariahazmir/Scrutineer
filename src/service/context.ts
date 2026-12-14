@@ -14,6 +14,8 @@ import type {
   PlaybookPage,
   SnapshotContext,
 } from '../engine/types';
+import { SourceUnavailable } from '../errors';
+import type { UnavailableSource } from '../engine/types';
 import type { Ports } from './ports';
 import { confluencePageId } from './snapshot';
 
@@ -39,11 +41,20 @@ export function counterpartyField(definition: DefinitionOfReady | null): string 
   return null;
 }
 
-async function settle<T>(what: string, read: () => Promise<T>): Promise<T | null> {
+/**
+ * Run one read; on failure give null so its checks say "Could not verify". When a whole product
+ * is unusable (SourceUnavailable), note why in `unavailable` so the checks can say so instead.
+ */
+async function settle<T>(
+  what: string,
+  read: () => Promise<T>,
+  unavailable?: Set<UnavailableSource>,
+): Promise<T | null> {
   try {
     return await read();
   } catch (error) {
-    console.warn(`Could not read ${what}`, error);
+    if (error instanceof SourceUnavailable) unavailable?.add(error.source);
+    else console.warn(`Could not read ${what}`, error);
     return null;
   }
 }
@@ -73,6 +84,8 @@ async function approvalActors(
 export interface ContextResult {
   context: SnapshotContext;
   dataRead: DataKind[];
+  /** Products found unusable on this run (FR-080, FR-088). */
+  unavailable: UnavailableSource[];
 }
 
 /** Fetch every source an enabled context check needs, in parallel. */
@@ -97,6 +110,7 @@ export async function readContext(
 
   const context: SnapshotContext = {};
   const dataRead: DataKind[] = [];
+  const unavailable = new Set<UnavailableSource>();
   const counterparty = cpField ? fieldText(issue.fields[cpField]).trim() : '';
 
   const tasks: Promise<void>[] = [];
@@ -154,7 +168,7 @@ export async function readContext(
           playbooks.map(async ({ params: { pageUrl } }): Promise<PlaybookPage> => {
             const id = siteUrl ? confluencePageId({ url: pageUrl }, siteUrl) : null;
             if (id === null || id === 'unknown') return { url: pageUrl, found: false };
-            const page = await settle('the playbook page', () => ports.getPageVersion(id, as));
+            const page = await settle('the playbook page', () => ports.getPageVersion(id, as), unavailable);
             if (!page) return { url: pageUrl, found: false };
             const names = page.authorId ? ((await settle('names', () => ports.getDisplayNames([page.authorId], as))) ?? {}) : {};
             return {
@@ -176,15 +190,17 @@ export async function readContext(
         context.assetRecords = {};
         await Promise.all(
           assets.map(async (check) => {
-            context.assetRecords![check.id] = await settle('Assets', () =>
-              ports.findAssets(check.params.objectTypeName, counterparty, as),
+            context.assetRecords![check.id] = await settle(
+              'Assets',
+              () => ports.findAssets(check.params.objectTypeName, counterparty, as),
+              unavailable,
             );
           }),
         );
-        dataRead.push('assets');
+        if (!unavailable.has('assetsAbsent')) dataRead.push('assets');
       })(),
     );
   }
   await Promise.all(tasks);
-  return { context, dataRead: [...new Set(dataRead)].sort() };
+  return { context, dataRead: [...new Set(dataRead)].sort(), unavailable: [...unavailable].sort() };
 }

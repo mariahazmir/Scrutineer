@@ -8,7 +8,8 @@
  */
 import api, { route } from '@forge/api';
 import type { AssetRecord, LinkedIssue, OtherRequest } from '../engine/types';
-import { AppError } from '../errors';
+import { AppError, SourceUnavailable, isAppError } from '../errors';
+import { failIfNotInstalled } from './confluence';
 import { requestJira, statusToErrorCode, type As } from './jira';
 
 /** Most other requests read for one run (FR-073). */
@@ -229,8 +230,10 @@ export async function getPageVersion(pageId: string, as: As): Promise<PageVersio
     });
   } catch (error) {
     console.error('Confluence request failed before a response', error);
+    await failIfNotInstalled();
     throw new AppError('UPSTREAM', 'Confluence did not respond as expected.');
   }
+  if (response.status === 403 || response.status === 401) await failIfNotInstalled();
   if (response.status === 404 || response.status === 403 || response.status === 401) return null;
   if (!response.ok) throw new AppError(statusToErrorCode(response.status), 'Confluence did not respond as expected.');
   const page = (await response.json()) as { title?: string; version?: { createdAt?: string; authorId?: string } };
@@ -256,11 +259,18 @@ interface RawAssetObject {
 
 let workspaceCache: string | null | undefined;
 
+/** The site's Assets workspace; SourceUnavailable("assetsAbsent") when the site has none (FR-080). */
 async function assetsWorkspace(as: As): Promise<string> {
   if (workspaceCache) return workspaceCache;
-  const page = await requestJira<{ values?: { workspaceId?: string }[] }>(as, route`/rest/servicedeskapi/assets/workspace`);
-  workspaceCache = page.values?.[0]?.workspaceId ?? null;
-  if (!workspaceCache) throw new AppError('NOT_FOUND', 'This site has no Assets workspace.');
+  let page: { values?: { workspaceId?: string }[] };
+  try {
+    page = await requestJira(as, route`/rest/servicedeskapi/assets/workspace`);
+  } catch (error) {
+    if (isAppError(error) && error.status === 404) throw new SourceUnavailable('assetsAbsent');
+    throw error;
+  }
+  workspaceCache = page?.values?.[0]?.workspaceId ?? null;
+  if (!workspaceCache) throw new SourceUnavailable('assetsAbsent');
   return workspaceCache;
 }
 
@@ -276,11 +286,20 @@ function attributeText(v: RawAttributeValue | undefined): string {
 export async function findAssets(objectTypeName: string, name: string, as: As): Promise<AssetRecord[]> {
   const workspaceId = await assetsWorkspace(as);
   const qlQuery = `objectType = ${jqlString(objectTypeName)} AND Name LIKE ${jqlString(name)}`;
-  const result = await requestJira<{ values?: RawAssetObject[]; objectTypeAttributes?: { id?: string | number; name?: string }[] }>(
-    as,
-    route`/jsm/assets/workspace/${workspaceId}/v1/object/aql?maxResults=25&includeAttributes=true`,
-    { method: 'POST', body: { qlQuery } },
-  );
+  let result: { values?: RawAssetObject[]; objectTypeAttributes?: { id?: string | number; name?: string }[] };
+  try {
+    result = await requestJira(
+      as,
+      route`/jsm/assets/workspace/${workspaceId}/v1/object/aql?maxResults=25&includeAttributes=true`,
+      { method: 'POST', body: { qlQuery } },
+    );
+  } catch (error) {
+    // Assets is there but refuses: usually the app has no role on the schema.
+    if (isAppError(error) && (error.status === 401 || error.status === 403)) {
+      throw new SourceUnavailable('assetsNoAccess');
+    }
+    throw error;
+  }
   const names = new Map((result.objectTypeAttributes ?? []).map((a) => [String(a.id), a.name ?? '']));
   return (result.values ?? []).map((o) => {
     const attributes: Record<string, string> = {};

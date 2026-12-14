@@ -5,13 +5,22 @@
 import { normaliseName } from '../normalise';
 import type { CheckFn } from '../types';
 import { EMPTY_COUNTERPARTY, counterpartyOf, unreadable } from './context';
-import { quotedList } from './text';
+import { COULD_NOT_VERIFY, quotedList, unavailable } from './text';
 
 export const assetRecord: CheckFn<'assetRecord'> = (config, { snapshot }) => {
   const { counterpartyFieldId, objectTypeName, statusAttribute, okStatuses, expiryAttribute } = config.params;
+  if (unavailable(snapshot, 'assetsAbsent')) {
+    return { outcome: 'na', reason: "Assets isn't available on this site." };
+  }
   const own = counterpartyOf(snapshot, counterpartyFieldId);
   if (own.key === '') return EMPTY_COUNTERPARTY;
   const records = snapshot.context?.assetRecords?.[config.id];
+  if (unavailable(snapshot, 'assetsNoAccess')) {
+    return {
+      outcome: 'flag',
+      reason: `${COULD_NOT_VERIFY} Scrutineer cannot read the ${objectTypeName} list in Assets. An Assets admin can give the app the Users role on that object schema (see the setup guide).`,
+    };
+  }
   if (records === undefined || records === null) return unreadable(`The ${objectTypeName} list in Assets`);
 
   const record = records.find((r) => normaliseName(r.label) === own.key);

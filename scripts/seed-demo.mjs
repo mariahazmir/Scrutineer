@@ -147,7 +147,13 @@ function byName(list, name, what) {
 /** A value for a required portal field the demo data does not cover, so the request can be raised. */
 function filler(field) {
   if (field.validValues?.length) {
+    // Priority and other picked values go as { id }; prefer a middling priority over Critical.
+    if (field.jiraSchema?.type === 'priority') {
+      const pick = field.validValues.find((v) => v.label === 'Medium') ?? field.validValues[0];
+      return { id: pick.value };
+    }
     const value = field.validValues[0].value;
+    if (field.jiraSchema?.type === 'option') return { id: value };
     return field.jiraSchema?.type === 'array' ? [value] : value;
   }
   if (field.jiraSchema?.type === 'number') return 1;

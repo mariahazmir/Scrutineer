@@ -79,6 +79,8 @@ export function InsightsTab() {
         </SectionMessage>
       ) : (
         <>
+          <CaughtHeadline data={data} />
+
           <Stack space="space.100">
             <Heading size="small" as="h2">
               By request type
@@ -91,7 +93,7 @@ export function InsightsTab() {
                   { key: 'runs', content: 'Checks run' },
                   { key: 'flagged', content: 'Needed attention' },
                   { key: 'share', content: 'Share' },
-                  { key: 'first', content: 'Ready at first check' },
+                  { key: 'caught', content: 'Caught incomplete at first check' },
                 ],
               }}
               rows={data.byRequestType.map((t) => ({
@@ -105,12 +107,12 @@ export function InsightsTab() {
                     content: <Text>{percent(t.flagged, t.runs)}</Text>,
                   },
                   {
-                    key: t.firstChecks === 0 ? -1 : t.readyFirstTime / t.firstChecks,
+                    key: t.firstChecks === 0 ? -1 : t.caughtFirstTime / t.firstChecks,
                     content: (
                       <Text>
                         {t.firstChecks === 0
                           ? '–'
-                          : `${percent(t.readyFirstTime, t.firstChecks)} (${t.readyFirstTime} of ${t.firstChecks})`}
+                          : `${percent(t.caughtFirstTime, t.firstChecks)} (${t.caughtFirstTime} of ${t.firstChecks})`}
                       </Text>
                     ),
                   },
@@ -118,8 +120,9 @@ export function InsightsTab() {
               }))}
             />
             <Text size="small" color="color.text.subtle">
-              Ready at first check: of the requests first checked in these 30 days, the share that
-              had nothing missing. It should rise as the request form asks for the right things.
+              Caught incomplete at first check: of the requests first checked in these 30 days, the
+              share that still needed something at that first check. It should fall as the request
+              form asks for the right things.
             </Text>
           </Stack>
 
@@ -157,6 +160,37 @@ export function InsightsTab() {
               }))}
             />
           </Stack>
+        </>
+      )}
+    </Stack>
+  );
+}
+
+/**
+ * FR-090: the page's headline. The share of requests that needed attention at their first check,
+ * on this site only: Scrutineer has no figures from other sites and never claims any.
+ */
+function CaughtHeadline({ data }: { data: InsightsResponse }) {
+  const { caught, firstChecks } = data.caughtAtFirstCheck;
+  return (
+    <Stack space="space.050">
+      <Heading size="small" as="h2">
+        Caught incomplete at first check
+      </Heading>
+      {firstChecks === 0 ? (
+        <Text color="color.text.subtle">
+          No request had its first check in these 30 days, so there is no figure yet.
+        </Text>
+      ) : (
+        <>
+          <Heading size="large" as="div">
+            {percent(caught, firstChecks)}
+          </Heading>
+          <Text>
+            {caught} of {firstChecks} {firstChecks === 1 ? 'request' : 'requests'} first checked on this
+            site in these 30 days still needed something before a lawyer could start. Each was caught
+            before review instead of during it.
+          </Text>
         </>
       )}
     </Stack>

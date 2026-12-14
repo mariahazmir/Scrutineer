@@ -5,7 +5,28 @@
 import api, { route } from '@forge/api';
 import type { As } from './jira';
 import { statusToErrorCode } from './jira';
-import { AppError } from '../errors';
+import { AppError, SourceUnavailable } from '../errors';
+
+/**
+ * After a 401/403, or a call that failed before a response: is Scrutineer installed on
+ * Confluence at all? The install link installs one product at a time, so a Jira-only install
+ * refuses every Confluence call (FR-088). Asking as the app for any one page tells the two apart.
+ */
+export async function confluenceInstalled(): Promise<boolean> {
+  try {
+    const response = await api.asApp().requestConfluence(route`/wiki/api/v2/pages?limit=1`, {
+      headers: { Accept: 'application/json' },
+    });
+    return response.status !== 401 && response.status !== 403;
+  } catch {
+    return false;
+  }
+}
+
+/** Throw SourceUnavailable when Confluence refused because the app is not installed there. */
+export async function failIfNotInstalled(): Promise<void> {
+  if (!(await confluenceInstalled())) throw new SourceUnavailable('confluenceNotInstalled');
+}
 
 /** Visible text length of a storage-format (XHTML) body: tags removed, entities as one character. */
 export function storageTextLength(storage: string): number {
@@ -34,8 +55,10 @@ export async function getPageContentLength(pageId: string, as: As): Promise<numb
     );
   } catch (error) {
     console.error('Confluence request failed before a response', error);
+    await failIfNotInstalled();
     throw new AppError('UPSTREAM', 'Confluence did not respond as expected.');
   }
+  if (response.status === 403 || response.status === 401) await failIfNotInstalled();
   if (response.status === 404 || response.status === 403 || response.status === 401) return null;
   if (!response.ok) {
     throw new AppError(statusToErrorCode(response.status), 'Confluence did not respond as expected.');

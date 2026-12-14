@@ -81,7 +81,14 @@ export interface InsightsResponse {
     flagged: number;
     firstChecks: number;
     readyFirstTime: number;
+    /** FR-090: first checks that needed attention (`firstChecks - readyFirstTime`). */
+    caughtFirstTime: number;
   }[];
+  /**
+   * The page's headline (FR-090): across all request types, requests whose first check fell in
+   * the window, and how many of them needed attention at that check. This site's figure only.
+   */
+  caughtAtFirstCheck: { caught: number; firstChecks: number };
   /** `flags` = runs in which the check flagged, overridden or not. Most flags first. */
   byCheck: {
     requestTypeId: string;

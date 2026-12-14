@@ -1,4 +1,5 @@
 import { vi } from 'vitest';
+import { SourceUnavailable } from '../../../src/errors';
 import type { As, IssueData, RemoteLink } from '../../../src/adapters/jira';
 import { createStore, type KeyValueStore } from '../../../src/adapters/store';
 import type { Actor, FieldChange, PageVersion } from '../../../src/adapters/context';
@@ -74,7 +75,10 @@ export interface FakeOptions {
   fieldChanges?: FieldChange[];
   groups?: Record<string, string[]>;
   pageVersions?: Record<string, PageVersion | null>;
-  assets?: AssetRecord[] | 'fail';
+  /** "absent": the site has no Assets; "noAccess": the app has no role on the schema. */
+  assets?: AssetRecord[] | 'fail' | 'absent' | 'noAccess';
+  /** Scrutineer is installed on Jira only: every Confluence read is refused (FR-088). */
+  confluenceNotInstalled?: boolean;
   /** Successive values returned by now(). The last one repeats. */
   times?: string[];
 }
@@ -109,7 +113,10 @@ export async function fakePorts(options: FakeOptions = {}) {
     }),
     getRemoteLinks: vi.fn(async () => options.remoteLinks ?? []),
     getSiteUrl: vi.fn(async () => 'https://one-atlas-antp.atlassian.net'),
-    getPageContentLength: vi.fn(async (id: string) => options.pages?.[id] ?? null),
+    getPageContentLength: vi.fn(async (id: string) => {
+      if (options.confluenceNotInstalled) throw new SourceUnavailable('confluenceNotInstalled');
+      return options.pages?.[id] ?? null;
+    }),
     setIssueProperty: vi.fn(async () => {}),
     getIssueProperty: vi.fn(async (_id: string, key: string, _as: As) => options.properties?.[key] ?? null),
     hasProjectPermission: vi.fn(async () => options.isAgent ?? true),
@@ -134,9 +141,14 @@ export async function fakePorts(options: FakeOptions = {}) {
     getApprovers: vi.fn(async (_id: string, _as: As) => options.approvers ?? []),
     getFieldChanges: vi.fn(async (_id: string, _f: string, _as: As) => options.fieldChanges ?? []),
     getUserGroups: vi.fn(async (accountId: string, _as: As) => options.groups?.[accountId] ?? []),
-    getPageVersion: vi.fn(async (id: string, _as: As) => options.pageVersions?.[id] ?? null),
+    getPageVersion: vi.fn(async (id: string, _as: As) => {
+      if (options.confluenceNotInstalled) throw new SourceUnavailable('confluenceNotInstalled');
+      return options.pageVersions?.[id] ?? null;
+    }),
     findAssets: vi.fn(async (_t: string, _n: string, _as: As) => {
       if (options.assets === 'fail') throw new Error('assets failed');
+      if (options.assets === 'absent') throw new SourceUnavailable('assetsAbsent');
+      if (options.assets === 'noAccess') throw new SourceUnavailable('assetsNoAccess');
       return options.assets ?? [];
     }),
     now: vi.fn(() => new Date(times.length > 1 ? (times.shift() as string) : (times[0] as string))),

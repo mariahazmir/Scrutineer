@@ -18,6 +18,8 @@ import type {
   Settings,
   SkippedDocument,
 } from '../engine/types';
+import { SourceUnavailable } from '../errors';
+import type { UnavailableSource } from '../engine/types';
 import { readContext } from './context';
 import type { Ports } from './ports';
 import { todayIn } from './time';
@@ -165,8 +167,16 @@ export function confluencePageId(link: RemoteLink, siteUrl: string): string | nu
   );
 }
 
-/** Length of every linked Confluence page on this site; null when the links cannot be read. */
-async function readLinkedPages(issueId: string, as: As, ports: Ports): Promise<LinkedPageInfo[] | null> {
+/**
+ * Length of every linked Confluence page on this site; null when the links cannot be read.
+ * `unavailable` gets "confluenceNotInstalled" when Confluence refused because of that (FR-088).
+ */
+async function readLinkedPages(
+  issueId: string,
+  as: As,
+  ports: Ports,
+  unavailable: Set<UnavailableSource>,
+): Promise<LinkedPageInfo[] | null> {
   try {
     const [links, siteUrl] = await Promise.all([
       ports.getRemoteLinks(issueId, as),
@@ -177,7 +187,14 @@ async function readLinkedPages(issueId: string, as: As, ports: Ports): Promise<L
       .filter((p): p is { url: string; pageId: string } => p.pageId !== null);
     return await Promise.all(
       pages.map(async ({ url, pageId }): Promise<LinkedPageInfo> => {
-        const length = pageId === 'unknown' ? null : await ports.getPageContentLength(pageId, as);
+        let length: number | null;
+        try {
+          length = pageId === 'unknown' ? null : await ports.getPageContentLength(pageId, as);
+        } catch (error) {
+          if (!(error instanceof SourceUnavailable)) throw error;
+          unavailable.add(error.source);
+          length = null;
+        }
         return length === null ? { url, found: false } : { url, found: true, contentChars: length };
       }),
     );
@@ -212,10 +229,11 @@ export async function buildSnapshot(
   const wantPages = uses(definition, ['linkedPage']);
   // Privacy mode: the content endpoint is never called (research R8).
   const wantDocuments = !settings.privacyMode && uses(definition, DOCUMENT_CHECKS);
+  const unavailable = new Set<UnavailableSource>();
   const [issue, approvals, linkedPages] = await Promise.all([
     ports.getIssue(issueId, referencedFields(definition), as),
     wantApprovals ? ports.getApprovals(issueId, as) : Promise.resolve([]),
-    wantPages ? readLinkedPages(issueId, as, ports) : Promise.resolve([]),
+    wantPages ? readLinkedPages(issueId, as, ports, unavailable) : Promise.resolve([]),
   ]);
   const [docs, context] = await Promise.all([
     wantDocuments
@@ -247,5 +265,7 @@ export async function buildSnapshot(
     dataRead,
     ...(context ? { context: context.context } : {}),
   };
+  for (const source of context?.unavailable ?? []) unavailable.add(source);
+  if (unavailable.size > 0) snapshot.unavailable = [...unavailable].sort();
   return { snapshot, definition };
 }

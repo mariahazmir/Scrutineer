@@ -64,6 +64,8 @@ Normalisation for name matching: lower-case, collapse whitespace, strip `.,;:'"(
 
 The engine stays pure: everything a context check reads arrives in `snapshot.context`, and
 `playbookCurrent` also reads `CheckContext.definitionUpdatedAt` (the definition's `updatedAt`).
+`assetRecord`, `linkedPage` and `playbookCurrent` also read `IssueSnapshot.unavailable` (T133,
+FR-080, FR-088): see data-model.md for the reasons each gives.
 Guarantees on top of the ones above:
 
 - A context check names its source (a request key, a linked issue, a person, a page title or an

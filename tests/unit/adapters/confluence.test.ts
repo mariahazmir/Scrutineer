@@ -39,14 +39,31 @@ describe('getPageContentLength', () => {
   });
 
   it.each([404, 403])('returns null when the page is missing or hidden (%i)', async (status) => {
-    requestConfluenceMock.mockResolvedValue(reply(status));
+    // The page call answers `status`; the install probe (any page, as the app) answers 200.
+    requestConfluenceMock.mockImplementation(async (path: string) =>
+      path.startsWith('/wiki/api/v2/pages?') ? reply(200, { results: [] }) : reply(status),
+    );
     expect(await getPageContentLength('1', 'user')).toBeNull();
+  });
+
+  it.each([403, 401])('says Scrutineer is not installed on Confluence when the app is refused too (%i, FR-088)', async (status) => {
+    requestConfluenceMock.mockResolvedValue(reply(status));
+    await expect(getPageContentLength('1', 'user')).rejects.toMatchObject({ source: 'confluenceNotInstalled' });
   });
 
   it('throws on other failures, so the check says "Could not verify"', async () => {
     requestConfluenceMock.mockResolvedValue(reply(500));
     await expect(getPageContentLength('1', 'user')).rejects.toMatchObject({ code: 'UPSTREAM' });
-    requestConfluenceMock.mockRejectedValue(new Error('network'));
+    requestConfluenceMock.mockImplementation(async (path: string) => {
+      if (path.startsWith('/wiki/api/v2/pages?')) return reply(200, { results: [] });
+      throw new Error('network');
+    });
     await expect(getPageContentLength('1', 'user')).rejects.toMatchObject({ code: 'UPSTREAM' });
+  });
+
+  it('asks whether it is installed only after a refusal', async () => {
+    requestConfluenceMock.mockResolvedValue(reply(404));
+    await getPageContentLength('1', 'user');
+    expect(requestConfluenceMock).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,3 +1,5 @@
+import type { UnavailableSource } from './engine/types';
+
 /** Error codes from contracts/resolvers.md. Shared by adapters, services and resolvers. */
 export type ErrorCode = 'NOT_CONFIGURED' | 'FORBIDDEN' | 'NOT_FOUND' | 'VALIDATION' | 'UPSTREAM';
 
@@ -18,6 +20,18 @@ export class AppError extends Error {
   ) {
     super(message);
     this.name = 'AppError';
+  }
+}
+
+/**
+ * A whole product could not be used on this run (FR-080, FR-088): no Assets on the site, no role
+ * on the Assets schema, or Scrutineer not installed on Confluence. The service turns it into
+ * the snapshot's `unavailable` list so the checks can say why.
+ */
+export class SourceUnavailable extends Error {
+  constructor(readonly source: UnavailableSource) {
+    super(`Source unavailable: ${source}`);
+    this.name = 'SourceUnavailable';
   }
 }
 

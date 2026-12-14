@@ -244,6 +244,14 @@ describe('playbookCurrent (FR-079)', () => {
   it('passes when the rules are newer', () => {
     expect(run('2026-11-07T09:00:00.000Z').outcome).toBe('pass');
   });
+
+  it('says Scrutineer is not installed on Confluence, as information (FR-088)', () => {
+    const c = snap({ playbookPages: [{ url, found: false }] }, { unavailable: ['confluenceNotInstalled'] });
+    const r = playbookCurrent(check, { ...c, definitionUpdatedAt: '2026-12-01T09:00:00.000Z' });
+    expect(r).toMatchObject({ outcome: 'na', info: true });
+    expect(r.reason).toContain("Scrutineer isn't installed on Confluence on this site");
+    expect(r.reason).toContain('setup guide');
+  });
 });
 
 describe('assetRecord (FR-080)', () => {
@@ -258,6 +266,20 @@ describe('assetRecord (FR-080)', () => {
 
   it('passes an approved, current vendor', () => {
     expect(assetRecord(check, snap({ assetRecords: { check: [record] } })).outcome).toBe('pass');
+  });
+
+  it('is N/A when the site has no Assets (FR-080)', () => {
+    expect(assetRecord(check, snap({}, { unavailable: ['assetsAbsent'] }))).toEqual({
+      outcome: 'na',
+      reason: "Assets isn't available on this site.",
+    });
+  });
+
+  it('says Could not verify and names the Users role when Assets cannot be read (FR-080)', () => {
+    const r = assetRecord(check, snap({ assetRecords: { check: null } }, { unavailable: ['assetsNoAccess'] }));
+    expect(r.outcome).toBe('flag');
+    expect(r.reason).toMatch(/^Could not verify: Scrutineer cannot read the Vendor list in Assets/);
+    expect(r.reason).toContain('Users role on that object schema');
   });
 
   it('flags a missing, unapproved or expired vendor', () => {

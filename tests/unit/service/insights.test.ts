@@ -176,9 +176,10 @@ describe('getInsights', () => {
     const out = await getInsights(await ports());
     expect(out).toMatchObject({ days: 30, from: '2026-11-14', to: '2026-12-13' });
     expect(out.byRequestType).toEqual([
-      { id: '25', name: 'Request a contract review', runs: 2, flagged: 1, firstChecks: 0, readyFirstTime: 0 },
-      { id: '99', name: 'Old type', runs: 1, flagged: 1, firstChecks: 0, readyFirstTime: 0 },
+      { id: '25', name: 'Request a contract review', runs: 2, flagged: 1, firstChecks: 0, readyFirstTime: 0, caughtFirstTime: 0 },
+      { id: '99', name: 'Old type', runs: 1, flagged: 1, firstChecks: 0, readyFirstTime: 0, caughtFirstTime: 0 },
     ]);
+    expect(out.caughtAtFirstCheck).toEqual({ caught: 0, firstChecks: 0 });
     expect(out.byCheck[0]).toEqual({
       requestTypeId: '99',
       requestTypeName: 'Old type',
@@ -188,6 +189,21 @@ describe('getInsights', () => {
       flags: 1,
     });
     expect(out.byCheck.every((c) => !('runBy' in c) && !('accountId' in c))).toBe(true);
+  });
+
+  it('gives "caught incomplete at first check" by request type and as a headline (FR-090)', async () => {
+    const p = await ports();
+    const today = '2026-12-13';
+    let b = await p.store.getInsightBucket(slotFor(today));
+    b = addRun(b, today, '25', attention, true);
+    b = addRun(b, today, '25', attention, true);
+    b = addRun(b, today, '25', ready, true);
+    b = addRun(b, today, '99', ready, true);
+    await p.store.putInsightBucket(slotFor(today), b);
+    const out = await getInsights(p);
+    expect(out.byRequestType.find((t) => t.id === '25')).toMatchObject({ firstChecks: 3, readyFirstTime: 1, caughtFirstTime: 2 });
+    expect(out.byRequestType.find((t) => t.id === '99')).toMatchObject({ firstChecks: 1, readyFirstTime: 1, caughtFirstTime: 0 });
+    expect(out.caughtAtFirstCheck).toEqual({ caught: 2, firstChecks: 4 });
   });
 
   it('is for Jira administrators only', async () => {
